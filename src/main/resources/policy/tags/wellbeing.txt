@@ -1,0 +1,8 @@
+# Tag "wellbeing" (S3): stress words. A tag never blocks; it tells the teacher a student may need a word.
+# Format: <rule-id>: <regex>. Case-insensitive.
+
+stressed: \b(?:stressed|stressing|stressful|stress)\b
+anxious: \b(?:anxious|anxiety|panicking|panic\s+attacks?|overwhelmed|burnt\s+out|burned\s+out)\b
+worried: \b(?:worried|worrying|nervous|scared|freaking\s+out)\s+(?:about|for|of)\s+(?:my\s+|the\s+|our\s+)?(?:exams?|tests?|grades?|school|homework|results|marks)\b
+lonely: \b(?:i'?m|i\s+am|i\s+feel|feeling)\s+(?:so\s+|really\s+|very\s+)?(?:lonely|alone|tired\s+of\s+everything|exhausted)\b
+cant-sleep: \bi\s+(?:can'?t|cannot)\s+sleep\b

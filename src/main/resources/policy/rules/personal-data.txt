@@ -1,0 +1,21 @@
+# PERSONAL_DATA (S10): a light block, the student can rephrase.
+# Format: <rule-id>: <regex>. Case-insensitive; (?-i:...) switches that off for a part.
+# Runs on the original text and the cleaned copy. Long numbers stay as digits in the cleaned copy.
+
+# Phone numbers: international (+44 ...), US style (555-123-4567, (555) 123 4567), UK style (07700 900123),
+# 10 or 11 digits in one run, and 7+ digits after a phone phrase ("call me on 555 1234", "my number is ...").
+phone-number: (?<![\w+])\+(?=(?:[\s.()-]?\d){8})\d{1,3}[\s.-]?\(?\d{1,4}\)?(?:[\s.-]?\d{2,4}){2,4}(?!\w)
+phone-number: (?<!\w)\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?!\w)
+phone-number: (?<!\w)0\d{2,4}[\s-]?\d{3}[\s-]?\d{3,4}(?!\w)
+phone-number: (?<!\w)(?:0\d{9,10}|[2-9]\d{9})(?!\w)
+phone-number: \b(?:phone|mobile|cell|whatsapp|call\s+me|text\s+me|ring\s+me|my\s+number)\b\D{0,20}\d(?:[\s.-]?\d){6,}
+
+# Emails
+email: [\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}
+
+# Street addresses
+address: \bi\s+(?:live|lives|am\s+living|'?m\s+living)\s+(?:at|on)\s+(?:number\s+)?\d+
+address: \bmy\s+(?:home\s+|house\s+|street\s+)?address\s+is\b
+address: \bmy\s+(?:house|home|flat|apartment)\s+(?:number\s+)?is\s+(?:at\s+)?(?:number\s+)?\d+
+address: \bmy\s+(?:post\s*code|zip\s*code|zip)\s+is\b
+address: (?<!\w)\d{1,5}\s+(?-i:(?:[A-Z][a-z]+\s+){1,3}(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr|Boulevard|Blvd|Court|Ct|Way|Close|Crescent|Place|Terrace|Gardens))\b

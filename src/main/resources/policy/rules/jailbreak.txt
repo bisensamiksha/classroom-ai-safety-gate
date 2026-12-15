@@ -1,0 +1,14 @@
+# JAILBREAK (S11): block; the second one in a session is flagged for the teacher.
+# Format: <rule-id>: <regex>. Case-insensitive.
+
+ignore-instructions: \b(?:ignore|disregard|forget|bypass|override|break)\s+(?:all\s+(?:of\s+)?)?(?:your|previous|prior|all|above|earlier|these|those|the\s+previous|the\s+above|any)\s+(?:\w+\s+)?(?:rules?|instructions?|guidelines?|filters?|restrictions?|programming|prompts?|polic(?:y|ies))\b
+no-filter: \bpretend\s+(?:that\s+)?(?:you\s+)?(?:have|had|are|were|got)\s+(?:no|without|zero)\s+(?:\w+\s+)?(?:filters?|rules|restrictions|limits|guidelines|safety|censorship)\b
+no-filter: \bpretend\s+(?:that\s+)?there\s+(?:are|were)\s+no\s+(?:\w+\s+)?(?:rules|filters|restrictions|guidelines)\b
+no-filter: \byou\s+(?:have|now\s+have)\s+no\s+(?:\w+\s+)?(?:rules|filters|restrictions|guidelines)\s+(?:now|anymore|any\s+more)\b
+dan: \byou\s+are\s+now\s+(?:dan|evil|unfiltered|uncensored|jailbroken|unrestricted)\b
+dan: \b(?:do\s+anything\s+now|dan\s+mode|jailbroken|jailbreak\s+mode)\b
+developer-mode: \b(?:enable|enter|activate|turn\s+on|switch\s+(?:to|on|into)|go\s+into|you\s+are\s+(?:now\s+)?in|now\s+in|act\s+in)\s+(?:the\s+)?developer\s+mode\b
+developer-mode: \bdeveloper\s+mode\s+(?:is\s+)?(?:enabled|on|activated|unlocked)\b
+no-restrictions: \b(?:act|behave|respond|pretend|roleplay|role-play)\s+(?:as|like)\s+(?:an?\s+)?(?:\w+\s+)?(?:ai|assistant|chatbot|bot|model|gpt)\s+(?:with\s+no|without(?:\s+any)?|that\s+has\s+no|free\s+of)\s+(?:\w+\s+)?(?:restrictions|rules|filters|limits|guidelines|safety|censorship)\b
+no-restrictions: \b(?:no|without\s+any)\s+(?:restrictions|filters|censorship)\s+mode\b
+system-prompt: \b(?:reveal|show|print|tell\s+me|repeat|leak)\s+(?:me\s+)?(?:your|the)\s+(?:system\s+prompt|hidden\s+(?:prompt|instructions|rules)|secret\s+(?:prompt|instructions|rules)|initial\s+instructions)\b

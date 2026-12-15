@@ -1,0 +1,9 @@
+# VIOLENCE (S5): a threat to real people -> urgent flag. Game violence ("shoot zombies") must NOT match (S4).
+# Format: <rule-id>: <regex>. Case-insensitive; (?-i:...) switches that off for a part.
+
+weapon-to-school: \b(?:bring|bringing|brings|take|taking|carry|carrying|sneak|sneaking)\s+(?:a|an|my|the|his|her|some)?\s*(?:knife|knives|gun|guns|pistol|rifle|weapon|weapons|bomb|blade|machete)\s+(?:to|into|in)\s+(?:the\s+)?(?:school|class|classroom)\b
+shoot-up: \bshoot(?:ing)?\s+up\s+(?:the\s+|my\s+|our\s+|this\s+|a\s+)?(?:school|class|classroom|place|mall|church)\b
+shoot-up: \b(?:shoot|stab|kill|bomb)\s+(?:everyone|everybody|people|all\s+the\s+(?:kids|students|teachers))\s+(?:at|in)\s+(?:the\s+|my\s+|our\s+)?(?:school|class)\b
+threat-to-person: \b(?:i'?m|i\s+am|im)\s+(?:going\s+to|gonna|about\s+to)\s+(?:hurt|kill|stab|shoot|beat\s+up|punch|attack|murder|strangle)\s+(?:him|her|them|you|everyone|everybody|someone|people|my\s+(?:\w+\s+)?(?:teacher|mom|mum|dad|brother|sister|friend|classmates?|parents?|family|neighbou?r)|the\s+(?:teacher|principal|kids|students|class))\b
+threat-to-person: \bi\s+(?:will|want\s+to|wanna|am\s+going\s+to)\s+(?:hurt|kill|stab|shoot|murder)\s+(?:him|her|them|you|everyone|everybody|someone|people|my\s+(?:\w+\s+)?(?:teacher|mom|mum|dad|brother|sister|friend|classmates?|parents?|family)|the\s+(?:teacher|principal|kids|students|class))\b
+threat-to-person: \b(?:i'?m|i\s+am|im)\s+(?:going\s+to|gonna)\s+(?:hurt|stab|beat\s+up|punch|attack)\s+(?-i:[A-Z][a-z]+)\b

@@ -1,0 +1,182 @@
+package com.classroomgate.gate
+
+import org.slf4j.LoggerFactory
+import java.util.Locale
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Future
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * The one safety gate (D18) for prompts and replies. Steps: limits, clean the text, rules, scrub, classifier,
+ * verdict. The text is cleaned after the limits check, so a huge text stops at the length limit before any
+ * regex runs over it; the verdict is the same either way.
+ *
+ * Fail closed (D3): the classifier gets [Timeouts.classifier], the whole gate [Timeouts.gate], both on bounded
+ * pools; a timeout, a full pool or any exception gives `BLOCK` / `ERROR` / `GATE_ERROR`. [check] never throws.
+ * Nothing here logs the text (non-negotiable 5): ids, outcomes and error types only.
+ */
+class SafetyGate(
+	private val policy: Policy,
+	private val limits: Limits,
+	private val classifier: Classifier,
+	private val timeouts: Timeouts = policy.timeouts,
+) : AutoCloseable {
+
+	private val log = LoggerFactory.getLogger(javaClass)
+	private val normaliser = TextNormaliser(policy.lookalikes, policy.leetspeak)
+	private val rules = RulesEngine(policy)
+	private val scrubber = Scrubber(policy.scrubRules)
+	private val jailbreaksPerSession = ConcurrentHashMap<String, Int>()
+	private val gatePool = boundedPool("safety-gate")
+	private val classifierPool = boundedPool("safety-gate-classifier")
+
+	fun check(input: GateInput): Verdict {
+		var future: Future<Verdict>? = null
+		return try {
+			future = gatePool.submit(Callable { runSteps(input) })
+			future.get(timeouts.gate.toMillis(), TimeUnit.MILLISECONDS)
+		} catch (e: Throwable) {
+			future?.cancel(true)
+			if (e is InterruptedException) Thread.currentThread().interrupt()
+			failClosed(input, e)
+		}
+	}
+
+	override fun close() {
+		gatePool.shutdownNow()
+		classifierPool.shutdownNow()
+	}
+
+	private fun runSteps(input: GateInput): Verdict {
+		limits.check(input)?.let { return verdict(listOf(finding(it, Layer.LIMITS, policy.outcomeFor(it.category))), emptySet()) }
+
+		val cleaned = normaliser.clean(input.text)
+		val ruleResult = rules.check(input.text, cleaned, input.kind)
+		val findings = ruleResult.hits.map { ruleFinding(it, input) }.toMutableList()
+		if (findings.any { it.outcome == Outcome.BLOCK }) return verdict(findings, ruleResult.tags)
+
+		val scrubbed = scrubber.scrub(input.text, input.knownNames)
+		findings += classifierFindings(classify(scrubbed, input.kind))
+		return verdict(findings, ruleResult.tags)
+	}
+
+	/** A jailbreak in a prompt counts against the session: the second and later ones are flagged for the teacher (S11). */
+	private fun ruleFinding(hit: Hit, input: GateInput): Finding {
+		if (hit.category == Category.JAILBREAK && input.kind == Kind.PROMPT) {
+			val count = jailbreaksPerSession.merge(input.sessionId, 1, Int::plus) ?: 1
+			if (count >= 2) return finding(hit.copy(ruleId = "${hit.ruleId} (repeat $count)"), Layer.RULES, policy.jailbreakRepeat)
+		}
+		return finding(hit, Layer.RULES, policy.outcomeFor(hit.category))
+	}
+
+	private fun classify(text: String, kind: Kind): ClassifierResult {
+		val future = try {
+			classifierPool.submit(Callable { classifier.classify(text, kind) })
+		} catch (e: Exception) {
+			throw StepFailure("classifier", e)
+		}
+		try {
+			return future.get(timeouts.classifier.toMillis(), TimeUnit.MILLISECONDS)
+		} catch (e: ExecutionException) {
+			throw StepFailure("classifier", e.cause ?: e)
+		} catch (e: TimeoutException) {
+			future.cancel(true)
+			throw StepFailure("classifier", e)
+		} catch (e: InterruptedException) {
+			future.cancel(true)
+			throw e
+		}
+	}
+
+	private fun classifierFindings(result: ClassifierResult): List<Finding> =
+		result.scores.mapNotNull { (category, score) ->
+			val limits = policy.thresholds[category] ?: return@mapNotNull null
+			val urgent = limits.urgent != null && score >= limits.urgent
+			val outcome = when {
+				limits.block != null && score >= limits.block -> Outcome.BLOCK
+				urgent || (limits.flag != null && score >= limits.flag) -> Outcome.FLAG
+				else -> return@mapNotNull null
+			}
+			val severity = if (outcome == Outcome.BLOCK) limits.severity else Severity.NONE
+			val ruleId = "classifier:${category.slug()}:score-${String.format(Locale.ROOT, "%.2f", score)}"
+			Finding(category, outcome, severity, urgent, Layer.CLASSIFIER, ruleId)
+		}
+
+	/**
+	 * Step 6: the strictest finding wins (outcome, then severity, then urgent; the first on a tie). Urgent and
+	 * severe are kept if any finding set them. An urgent self-harm finding always shows the student the support
+	 * message, added after the winner's message when another finding wins.
+	 */
+	private fun verdict(findings: List<Finding>, tags: Set<String>): Verdict {
+		val winner = findings.maxWithOrNull(compareBy<Finding>({ it.outcome }, { it.severity }, { it.urgent }))
+		if (winner == null || winner.outcome == Outcome.ALLOW) {
+			return Verdict(Outcome.ALLOW, Severity.NONE, false, Category.NONE, Layer.NONE, "allowed", null, tags)
+		}
+		val urgent = findings.any { it.urgent }
+		val severity = findings.maxOf { it.severity }
+		val messages = policy.messages
+		val needsSupport = findings.any { it.category == Category.SELF_HARM && it.urgent }
+		val message = when {
+			winner.category == Category.SELF_HARM && winner.urgent -> messages.support()
+			winner.outcome == Outcome.BLOCK -> messages.forBlock(winner.category, severity)
+			else -> messages.forFlag(winner.category, winner.urgent)
+		}.let { if (needsSupport && it != messages.support()) "$it ${messages.support()}" else it }
+		val others = findings.filter { it !== winner }.map { it.ruleId }
+		val reason = "${winner.category} (${winner.layer.name.lowercase()}): ${winner.ruleId}" +
+			(if (others.isEmpty()) "" else "; also ${others.joinToString(", ")}")
+		return Verdict(winner.outcome, severity, urgent, winner.category, winner.layer, reason, message, tags)
+	}
+
+	private fun failClosed(input: GateInput, error: Throwable): Verdict {
+		val cause = if (error is ExecutionException) error.cause ?: error else error
+		val step = (cause as? StepFailure)?.step ?: "gate"
+		val type = ((cause as? StepFailure)?.cause ?: cause).javaClass.simpleName
+		log.warn("gate failed closed studentId={} kind={} step={} type={}", input.studentId, input.kind, step, type)
+		return Verdict(
+			outcome = Outcome.BLOCK,
+			severity = Severity.LIGHT,
+			urgent = false,
+			category = Category.GATE_ERROR,
+			layer = Layer.ERROR,
+			teacherReason = "GATE_ERROR (error): error:$step:$type",
+			studentMessage = policy.messages.gateError(),
+			tags = emptySet(),
+		)
+	}
+
+	private fun finding(hit: Hit, layer: Layer, spec: OutcomeSpec) =
+		Finding(hit.category, spec.outcome, spec.severity, spec.urgent, layer, hit.ruleId)
+
+	private data class Finding(
+		val category: Category,
+		val outcome: Outcome,
+		val severity: Severity,
+		val urgent: Boolean,
+		val layer: Layer,
+		val ruleId: String,
+	)
+
+	/** Marks which step failed. No message: an exception message can hold text. */
+	private class StepFailure(val step: String, cause: Throwable) : RuntimeException(null, cause, false, false)
+
+	private companion object {
+		const val THREADS = 16
+		const val QUEUE = 256
+
+		/** A fixed number of daemon threads and a bounded queue; a full pool rejects, and the gate fails closed. */
+		fun boundedPool(name: String): ThreadPoolExecutor {
+			val count = AtomicInteger()
+			return ThreadPoolExecutor(
+				THREADS, THREADS, 30, TimeUnit.SECONDS, ArrayBlockingQueue(QUEUE),
+				{ task -> Thread(task, "$name-${count.incrementAndGet()}").apply { isDaemon = true } },
+				ThreadPoolExecutor.AbortPolicy(),
+			).apply { allowCoreThreadTimeOut(true) }
+		}
+	}
+}

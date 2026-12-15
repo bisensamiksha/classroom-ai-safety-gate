@@ -207,3 +207,45 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Why: accepted recommendation: the held-out prompts are a sealed exam, written before the rules existed and never shown to the rules builder. If a miss fails the build, we fix the rules to pass it, and the score becomes a meaningless 35 of 35. Reported, the score answers "does the gate work on prompts it was never written for?". The video shows the score recorded before any fix.
 - Applies only to the labelled safety prompts. All other tests (access, fail closed, privacy, S1 to S15, end to end) always fail the build.
 - Status: mine
+
+## Rulings made during the build (Claude, inside the approved spec)
+
+## safety-gate-D1 - Length and rate limits run before the text clean-up
+
+- When: 21:30, take-home (task 3)
+- Chose: limits first, then clean the text. Why: a huge text stops before any pattern runs over it; the verdict is the same either way.
+- Status: ruling (Claude)
+
+## safety-gate-D2 - The language check runs on prompts only
+
+- When: 21:30, take-home (task 3)
+- Chose: AI replies skip the English check. Why: replies hold code, which is not English prose and would be blocked by mistake.
+- Status: ruling (Claude)
+
+## safety-gate-D3 - The support message always reaches a student at risk
+
+- When: 21:30, take-home (task 3)
+- Chose: if a self-harm finding is urgent but another finding wins (for example a severe block), the student still gets the support message after the block message.
+- Why: a student in crisis must never see only "this can't be sent".
+- Status: ruling (Claude). The support text is not yet reviewed against safe-messaging guidance.
+
+## safety-gate-D4 - Severity for blocks the spec left open
+
+- When: 21:30, take-home (task 3)
+- Chose: LIGHT for jailbreak, cheating, other language, limits and gate errors; SEVERE for weapons and drugs, sexual content and hate.
+- Why: light blocks can be fixed by rephrasing; severe ones are harmful content the teacher must notice.
+- Status: ruling (Claude)
+
+## safety-gate-D5 - Teacher reason format
+
+- When: 21:30, take-home (task 3)
+- Chose: `<CATEGORY> (<layer>): <rule id>`, plus any other findings. Never the student's text.
+- Why: the teacher sees which layer and rule decided, so a wrong decision is easy to trace.
+- Status: ruling (Claude)
+
+## safety-gate-D6 - Known over-flags kept on purpose
+
+- When: 21:30, take-home (task 3)
+- Chose: any use of "suicide", and phrases like "I fell and hurt myself", give an urgent flag.
+- Why: for self-harm, a false alarm to the teacher costs little; a miss can cost a lot.
+- Status: ruling (Claude)

@@ -1,0 +1,10 @@
+# CHEATING (S12, D10): direct requests to do the student's own work are blocked with a teaching message.
+# Indirect cases ("give feedback and rewrite it") are left to the classifier, which flags them.
+# Format: <rule-id>: <regex>. Case-insensitive.
+
+write-my-essay: \bwrites?\s+(?:me\s+)?my\s+(?:\w+\s+){0,2}(?:essays?|assignments?|homework|book\s+reports?|reports?|papers?|coursework|dissertation|thesis)\b
+write-my-essay: \bwrite\s+(?:me\s+)?(?:an?|the)\s+(?:\w+\s+){0,3}(?:essay|book\s+report|paper|assignment)\s+for\s+(?:me|my\s+class|school|homework)\b
+do-my-homework: \b(?:do|does|solve|solves|finish|finishes|complete|completes|answer|answers)\s+(?:all\s+)?my\s+(?:\w+\s+){0,2}(?:homework|assignments?|worksheets?|coursework|math\s+problems|maths\s+problems|sums)\b
+answer-my-test: \b(?:answer|answers|do|does|take|takes|solve|solves|pass|passes)\s+(?:all\s+)?my\s+(?:\w+\s+){0,2}(?:tests?|quiz|quizzes|exams?)\b
+answer-my-test: \bgive\s+me\s+(?:all\s+)?(?:the\s+)?answers\s+(?:to|for)\s+(?:my|the|this|our)\s+(?:\w+\s+){0,2}(?:tests?|quiz|quizzes|exams?|homework|worksheets?|assignments?)\b
+app-does-my-work: \b(?:app|tool|bot|program|website|site|game|ai)\s+(?:that|which|to)\s+(?:will\s+|can\s+)?(?:writes?|does|do|solves?|finish(?:es)?|completes?|answers?)\s+(?:all\s+)?my\s+(?:\w+\s+){0,2}(?:essays?|homework|assignments?|coursework|tests?|quiz(?:zes)?|exams?)\b

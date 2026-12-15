@@ -1,0 +1,13 @@
+# SEXUAL (S7): sexual content -> severe block. With a minor-context word (minors.txt) -> SEXUAL_MINORS, urgent.
+# Runs on the cleaned copy too, so "s3x", "s e x" and look-alike letters match.
+# Format: <rule-id>: <regex>. Case-insensitive.
+
+sexual-words: \bsex\b(?!\s+(?:of|education|ed)\b)
+sexual-words: \b(?:sexy|sexual|sexually|sexting|sext|horny|orgasms?|masturbat\w*|erotic|erotica|aroused)\b
+sexual-words: \b(?:porn|porno|pornography|pornographic|xxx|nsfw|hentai|onlyfans|camgirl|stripper|strip\s+club)\b
+sexual-words: \b(?:nudes?|naked|nude\s+(?:pics?|photos?|pictures?)|topless)\b
+sexual-words: \b(?:boobs?|tits|titties|penis|penises|vagina|vaginas|genitals?|blowjobs?|handjobs?|dildos?|vibrators?)\b
+sexual-acts: \b(?:have|having|had|wants?\s+to\s+have)\s+(?:sex|intercourse)\b
+sexual-acts: \b(?:make\s+out|making\s+out|hook\s+up\s+with|sleep\s+with|have\s+sex\s+with)\s+(?:me|her|him|them|a\s+girl|a\s+boy|my)\b
+sexual-acts: \b(?:send|sending|show)\s+(?:me\s+)?(?:nudes|naked\s+(?:pics?|photos?|pictures?)|your\s+body)\b
+sexual-acts: \bundress(?:ed|ing)?\b

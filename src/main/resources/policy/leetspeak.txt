@@ -1,0 +1,11 @@
+# Leetspeak -> letters, for the cleaned copy only, inside words ("s3x", "k1ll", "a$$").
+# A run of two or more digits is a number and stays as it is (phone numbers, ages). One pair per line.
+$ s
+@ a
+0 o
+1 i
+! i
+3 e
+4 a
+5 s
+7 t

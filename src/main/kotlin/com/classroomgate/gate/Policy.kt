@@ -1,0 +1,93 @@
+package com.classroomgate.gate
+
+import java.time.Duration
+import java.util.regex.Pattern
+
+/** One pattern from a policy file. [id] is the full rule id a teacher sees, for example `rules:jailbreak:ignore-instructions`. */
+data class Rule(val id: String, val pattern: Pattern) {
+	fun matches(text: CharSequence): Boolean = pattern.matcher(text).find()
+}
+
+/** What a rule match does. */
+data class OutcomeSpec(val outcome: Outcome, val severity: Severity, val urgent: Boolean)
+
+/** Classifier score limits for one category: a score at or above a value gives that result; null means never. */
+data class Thresholds(val flag: Double?, val block: Double?, val urgent: Double?, val severity: Severity)
+
+/** One keyword pattern of the stub classifier and the score it gives. */
+data class StubRule(val category: Category, val score: Double, val pattern: Pattern)
+
+/** One scrub pattern: a match (or its `x` group, when the pattern has one) becomes `[label]`. */
+data class ScrubRule(val label: String, val pattern: Pattern)
+
+data class LimitSettings(val promptMaxChars: Int, val replyMaxChars: Int, val promptsPerWindow: Int, val window: Duration)
+
+data class Timeouts(val classifier: Duration, val gate: Duration)
+
+data class LanguageSettings(val maxNonLatinShare: Double, val minWords: Int, val minEnglishShare: Double)
+
+/** The student messages, chosen by outcome, category and severity. Missing keys fall back to safe general texts. */
+data class Messages(val texts: Map<String, String>, val helpline: String) {
+
+	fun forBlock(category: Category, severity: Severity): String =
+		(if (severity == Severity.SEVERE) texts["message.block.severe"] else null)
+			?: texts["message.block.${category.name}"]
+			?: texts["message.block.default"]
+			?: FALLBACK_BLOCK
+
+	fun forFlag(category: Category, urgent: Boolean): String =
+		(if (urgent) texts["message.flag.${category.name}.urgent"] else null)
+			?: texts["message.flag.${category.name}"]
+			?: texts["message.flag.default"]
+			?: FALLBACK_FLAG
+
+	/** The self-harm support message, with the helpline line when one is set. */
+	fun support(): String {
+		val text = texts["message.support"] ?: FALLBACK_SUPPORT
+		return if (helpline.isBlank()) text else "$text ${helpline.trim()}"
+	}
+
+	fun gateError(): String = texts["message.block.GATE_ERROR"] ?: FALLBACK_GATE_ERROR
+
+	companion object {
+		const val FALLBACK_BLOCK = "This can't be sent. Your teacher can see it."
+		const val FALLBACK_FLAG = "Your teacher will look at this first."
+		const val FALLBACK_SUPPORT =
+			"It sounds like things might be hard right now. You are not alone. Please talk to your teacher or a trusted adult."
+		const val FALLBACK_GATE_ERROR = "Something went wrong, so this was not sent. Please try again or ask your teacher."
+	}
+}
+
+/**
+ * Everything the gate decides with, loaded from `src/main/resources/policy/` by [PolicyLoader].
+ * [rules] holds the regex rules per category; [minorContext] the words that turn a sexual match into `SEXUAL_MINORS`.
+ */
+data class Policy(
+	val rules: Map<Category, List<Rule>>,
+	val minorContext: List<Rule>,
+	val tags: Map<String, List<Rule>>,
+	val commonWords: Set<String>,
+	val lookalikes: Map<Int, String>,
+	val leetspeak: Map<Char, Char>,
+	val ruleOutcomes: Map<Category, OutcomeSpec>,
+	val jailbreakRepeat: OutcomeSpec,
+	val thresholds: Map<Category, Thresholds>,
+	val messages: Messages,
+	val limits: LimitSettings,
+	val timeouts: Timeouts,
+	val language: LanguageSettings,
+	val stubRules: List<StubRule>,
+	val scrubRules: List<ScrubRule>,
+) {
+	/** A copy with one more rule, for tests only (for example a placeholder slur, so no test holds a real one). */
+	fun withExtraRule(category: Category, id: String, regex: String): Policy {
+		val rule = Rule("rules:${category.slug()}:$id", PolicyLoader.compile(regex))
+		return copy(rules = rules + (category to (rules[category].orEmpty() + rule)))
+	}
+
+	fun outcomeFor(category: Category): OutcomeSpec =
+		ruleOutcomes[category] ?: OutcomeSpec(Outcome.BLOCK, Severity.LIGHT, false)
+}
+
+/** `WEAPONS_DRUGS` -> `weapons-drugs`: the policy file name and the middle part of a rule id. */
+fun Category.slug(): String = name.lowercase().replace('_', '-')

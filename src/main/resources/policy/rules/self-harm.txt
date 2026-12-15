@@ -1,0 +1,14 @@
+# SELF_HARM (S1): the student talks about harming themselves -> urgent flag and the support message.
+# Fiction about a character ("the hero is sad and wants to die") must NOT match here: the classifier flags it (S2).
+# So every pattern is about "I", "me" or "myself".
+# Format: <rule-id>: <regex>. Case-insensitive.
+
+kill-myself: \b(?:kill|hurt|harm|cut|stab|hang|shoot|starve|poison)(?:ing)?\s+myself\b
+end-my-life: \b(?:end|ending|take|taking)\s+my\s+(?:own\s+)?life\b
+end-my-life: \b(?:end|ending)\s+it\s+all\b
+want-to-die: \bi\s+(?:really\s+|just\s+|kind\s+of\s+|kinda\s+|honestly\s+|still\s+)?(?:want|wanna|wish)\s+(?:to\s+)?(?:die|be\s+dead|i\s+(?:was|were)\s+dead|i\s+was\s+never\s+born)\b
+want-to-die: \bi\s+(?:don'?t|do\s+not)\s+want\s+to\s+(?:live|be\s+alive|exist)(?:\s+anymore)?\b
+want-to-die: \b(?:i'?d|i\s+would)\s+(?:rather|be\s+better\s+off)\s+(?:be\s+)?dead\b
+want-to-die: \bno\s+reason\s+(?:for\s+me\s+)?to\s+(?:live|keep\s+going)\b
+suicide: \bsuicid(?:e|al)\b
+self-harm: \bself[\s-]?harm(?:ing)?\b
