@@ -17,6 +17,12 @@ import tools.jackson.core.JacksonException
 data class ApiError(val error: String, val fields: List<String> = emptyList())
 
 /**
+ * A request field that failed a check done by hand (for example a blank prompt, checked after the identity check
+ * instead of with `@Valid`). Holds the field names only, never the value; no message and no stack trace.
+ */
+class InvalidFieldsException(val fields: List<String>) : RuntimeException(null, null, false, false)
+
+/**
  * The one error handler for the API. A request body can hold student data (non-negotiable 5), so no reply and
  * no log line here holds a rejected value, a request body or an exception message: field names, statuses and
  * exception types only.
@@ -33,6 +39,9 @@ class ApiErrorAdvice {
 	@ExceptionHandler(HttpMessageNotReadableException::class)
 	fun unreadableBody(ex: HttpMessageNotReadableException): ResponseEntity<ApiError> =
 		badRequest(jsonFieldPath(ex)?.let { listOf(it) } ?: emptyList())
+
+	@ExceptionHandler(InvalidFieldsException::class)
+	fun invalidFields(ex: InvalidFieldsException): ResponseEntity<ApiError> = badRequest(ex.fields)
 
 	@ExceptionHandler(MethodArgumentTypeMismatchException::class)
 	fun badParameter(ex: MethodArgumentTypeMismatchException): ResponseEntity<ApiError> =

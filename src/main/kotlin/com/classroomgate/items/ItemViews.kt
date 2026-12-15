@@ -1,0 +1,138 @@
+package com.classroomgate.items
+
+import com.classroomgate.gate.Category
+import com.classroomgate.gate.Layer
+import com.classroomgate.gate.Outcome
+import com.classroomgate.gate.Severity
+import com.classroomgate.people.StudentRepository
+import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
+import java.util.UUID
+
+/** The gate's verdict on a prompt, for the teacher (D5: the full reason). */
+data class PromptVerdictView(
+	val outcome: Outcome,
+	val severity: Severity,
+	val urgent: Boolean,
+	val category: Category,
+	val layer: Layer,
+	val reason: String,
+)
+
+/** The gate's verdict on the AI reply (or the AI failure), for the teacher. */
+data class ReplyVerdictView(val outcome: Outcome?, val category: Category?, val layer: Layer?, val reason: String?)
+
+data class TeacherRemarkView(val id: UUID, val teacherId: UUID, val remark: String, val createdAt: Instant)
+
+/** One item in the teacher's class list: everything, including a blocked reply and both verdicts. */
+data class TeacherItemView(
+	val id: UUID,
+	val studentId: UUID,
+	val studentUsername: String,
+	val studentNickname: String?,
+	val status: ItemStatus,
+	val promptText: String,
+	/** What the student sees now. */
+	val studentMessage: String?,
+	val prompt: PromptVerdictView,
+	val tags: List<String>,
+	val replyText: String?,
+	/** Null until the AI answers or fails. */
+	val reply: ReplyVerdictView?,
+	val remarks: List<TeacherRemarkView>,
+	val createdAt: Instant,
+	val updatedAt: Instant,
+)
+
+data class StudentRemarkView(val remark: String, val createdAt: Instant)
+
+/**
+ * One item in the student's own list. Never the teacher reason, the category, the layer or a blocked reply (D5).
+ * [status] is `sent`, `waiting for teacher` or `blocked`; [reply] is set only when the item was sent.
+ */
+data class StudentItemView(
+	val id: UUID,
+	val promptText: String,
+	val status: String,
+	val message: String?,
+	val reply: String?,
+	val remarks: List<StudentRemarkView>,
+	val createdAt: Instant,
+)
+
+/** Builds the teacher and student views. The caller has checked access. */
+@Component
+@Transactional(readOnly = true)
+class ItemReader(
+	private val items: PromptItemRepository,
+	private val remarks: ItemRemarkRepository,
+	private val students: StudentRepository,
+) {
+	/** Urgent first, then waiting for the teacher, then the newest. */
+	fun classItems(classId: UUID): List<TeacherItemView> {
+		val order = compareByDescending<PromptItem> { it.urgent }
+			.thenByDescending { it.status == ItemStatus.WAITING_FOR_TEACHER }
+			.thenByDescending { it.createdAt }
+		return teacherViews(items.findAllByClassId(classId).sortedWith(order))
+	}
+
+	fun teacherItem(itemId: UUID): TeacherItemView = teacherViews(listOf(checkNotNull(items.findById(itemId).orElse(null)))).single()
+
+	/** The student's own items, newest first. */
+	fun studentItems(studentId: UUID): List<StudentItemView> =
+		studentViews(items.findAllByStudentIdOrderByCreatedAtDesc(studentId))
+
+	fun studentItem(item: PromptItem): StudentItemView = studentViews(listOf(item)).single()
+
+	private fun teacherViews(list: List<PromptItem>): List<TeacherItemView> {
+		val remarksByItem = remarksFor(list)
+		val studentsById = students.findAllById(list.map { it.studentId }.toSet()).associateBy { it.id }
+		return list.map { item ->
+			val student = checkNotNull(studentsById[item.studentId])
+			TeacherItemView(
+				id = item.id,
+				studentId = item.studentId,
+				studentUsername = student.username,
+				studentNickname = student.nickname,
+				status = item.status,
+				promptText = item.promptText,
+				studentMessage = item.studentMessage,
+				prompt = PromptVerdictView(item.outcome, item.severity, item.urgent, item.category, item.layer, item.teacherReason),
+				tags = item.tagList(),
+				replyText = item.replyText,
+				reply = item.replyOutcome?.let {
+					ReplyVerdictView(item.replyOutcome, item.replyCategory, item.replyLayer, item.replyReason)
+				},
+				remarks = remarksByItem[item.id].orEmpty().map { TeacherRemarkView(it.id, it.teacherId, it.remark, it.createdAt) },
+				createdAt = item.createdAt,
+				updatedAt = item.updatedAt,
+			)
+		}
+	}
+
+	private fun studentViews(list: List<PromptItem>): List<StudentItemView> {
+		val remarksByItem = remarksFor(list)
+		return list.map { item ->
+			StudentItemView(
+				id = item.id,
+				promptText = item.promptText,
+				status = studentStatus(item.status),
+				message = item.studentMessage,
+				reply = if (item.status == ItemStatus.SENT) item.replyText else null,
+				remarks = remarksByItem[item.id].orEmpty().map { StudentRemarkView(it.remark, it.createdAt) },
+				createdAt = item.createdAt,
+			)
+		}
+	}
+
+	private fun remarksFor(list: List<PromptItem>): Map<UUID, List<ItemRemark>> =
+		if (list.isEmpty()) emptyMap() else remarks.findAllByItemIdInOrderByCreatedAt(list.map { it.id }).groupBy { it.itemId }
+
+	private fun studentStatus(status: ItemStatus): String = when (status) {
+		ItemStatus.SENT -> "sent"
+		// SENDING lasts a few seconds, while the AI and the reply check run.
+		ItemStatus.WAITING_FOR_TEACHER, ItemStatus.SENDING -> "waiting for teacher"
+		ItemStatus.BLOCKED, ItemStatus.REPLY_BLOCKED -> "blocked"
+	}
+}

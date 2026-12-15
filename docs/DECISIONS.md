@@ -264,3 +264,26 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Chose: keep the broader jailbreak, cheating and explosives rules, with the over-blocks listed in `EVAL-RESULTS.md` (round 2).
 - Why: a blocked game prompt costs a rephrase; a missed jailbreak or bomb recipe costs much more. The over-blocks are listed, so the next step (a real classifier deciding the gray wording) is clear.
 - Status: ruling (Claude)
+
+## safety-gate-D9 - A `SENDING` status while the AI and the reply check run
+
+- When: 23:05, take-home (task 5)
+- Chose: an item moves to `SENDING` with a conditional update before the AI call; the student sees "waiting for teacher". No database transaction stays open during the AI call.
+- Why: a teacher double-tap on "Allow" gets 409 instead of sending the prompt twice; a slow AI does not hold a database connection.
+- Known gap: if the server stops during the AI call, the item stays in `SENDING` (a clean-up job is future work).
+- Status: ruling (Claude)
+
+## safety-gate-D10 - Store a hash of the session id, not the session id
+
+- When: 23:05, take-home (task 5)
+- Chose: `session_id` holds a SHA-256 hash of the HTTP session id.
+- Why: the per-session jailbreak count needs a session key, but the database must not hold a live session id.
+- Status: ruling (Claude)
+
+## safety-gate-D11 - An AI failure is a blocked reply
+
+- When: 23:05, take-home (task 5)
+- Chose: an AI timeout (3 s) or error is stored as a blocked reply (`GATE_ERROR`, layer `ERROR`); the item is `BLOCKED`.
+- Why: fail closed (D3): the student never gets an unchecked or missing reply shown as success.
+- Known gaps: an urgent reply is not sorted to the top (no reply-urgent column yet); after a teacher allows a self-harm-flagged item, the support message is replaced by the reply.
+- Status: ruling (Claude)

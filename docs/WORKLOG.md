@@ -52,6 +52,7 @@ Decisions and their reasons are in `DECISIONS.md` (ids in brackets here); scope 
 | 22:00 | Claude | Wrote 24 new unseen prompts (round 2) before fixing the round-1 misses | So the fix can be measured on wording it was not made for |
 | 22:30 | agent:senior-implementer | Fixed the round-1 misses as families of wording; moved round-1 cases to dev | 120 tests pass; dev 0 must-cases let through |
 | 22:40 | Claude | Scored round 2 | Held-out 21/24, 3 unsafe let through (round 1: 11/35). Recorded in EVAL-RESULTS.md |
+| 23:05 | agent:senior-implementer | Task 5: prompt flow, fake AI, reply check, teacher allow and block | 145 tests pass, including the end-to-end flow and the access tests |
 
 ## Checkpoints
 
