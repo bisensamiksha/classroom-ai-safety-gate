@@ -3,15 +3,196 @@
 One entry per decision, newest at the bottom. Samiksha makes every decision; Claude records it.
 Status: `agreed` (with Beatrice and Zayan), `mine` (taken alone), `revisit` (may change), `ruling (Claude)`, `replaced by <id>`.
 Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tickets never clash.
+"Why" holds Samiksha's own words where she gave them; "accepted recommendation" marks a reason she accepted from Claude's proposal.
+**Video** marks a change from the plan agreed in the session: explain it in the video.
 
-## D1 - <short title>
+## Agreed in the session (2026-12-15, 11:46-13:25)
 
-- When: <HH:MM>, <in session | take-home>
-- Question: <what had to be decided>
+## D1 - Check both ways: the prompt and the AI reply
+
+- When: 12:08, in session
+- Chose: the gate checks each student prompt before the AI gets it, and each AI reply before the student gets it.
+- Why: a safe prompt can still get an unsafe reply: "what if something which we do not want to show to the students" comes back from the AI.
+- Status: agreed
+
+## D2 - Rules first, then a classifier
+
+- When: 12:54, in session
 - Options:
-  - A. <option> - pro: <...> / con: <...>
-  - B. <option> - pro: <...> / con: <...>
-- Chose: <A>
-- Why: <the reason, in one or two lines; name the imagi value or rule it serves, if any>
-- Would change if: <what would make this wrong>
-- Status: <agreed | mine | revisit>
+  - A. Rules only - pro: fast, explainable / con: misses meaning and gray cases.
+  - B. Model only - pro: understands meaning / con: cost, speed, and a model can be fooled by simple tricks.
+  - C. Rules first, then the model on what the rules did not block.
+- Chose: C
+- Why: "we don't want to unnecessarily let the model use our tokens and processing power": clear cases stop at the rules; the model sees only what is left.
+- Would change if: the model becomes cheap and fast enough to run on everything in parallel.
+- Status: agreed
+
+## D3 - Fail closed
+
+- When: 12:57, in session
+- Chose: a crash, a timeout, or a text that is too long gives "block", never "allow".
+- Why: "I don't want the request to go through without the safety gate." Safety is not negotiable; an error must never let a prompt through.
+- Status: agreed
+
+## D4 - Gray cases: the teacher decides before the AI gets the prompt
+
+- When: 12:50, in session
+- Options:
+  - A. The teacher approves every prompt - pro: safest / con: 30 prompts waiting for the teacher.
+  - B. The gate allows and blocks the clear cases; only unclear (flagged) prompts wait for the teacher.
+  - C. Let gray prompts through and let the teacher review the project before it is published.
+- Chose: B
+- Why: the gray area will always be there; until the model is tested and trusted, a person decides the unclear cases. Teacher review can shrink as trust grows. Teachers also need time to trust the technology.
+- Would change if: the labelled test set shows the classifier is reliable on gray cases.
+- Status: agreed
+
+## D5 - Block message: general for the student, full reason for the teacher
+
+- When: 13:00, in session
+- Chose: the student sees a short, kind message that teaches safe use (for example "do not share personal information"), without the rule that matched. The teacher sees the category and the full reason.
+- Why: "students are smart, they can find their way around": naming the exact rule teaches them how to rephrase past it. Beatrice added: it is an educational product, so the student still gets feedback that teaches responsible AI use.
+- Status: agreed
+
+## D6 - Fake AI and fake login
+
+- When: 13:11, in session
+- Chose: a mocked AI provider with fixed replies and test triggers (unsafe reply, slow reply, error); a fake login where you pick a seeded user. The server still checks access on every call.
+- Why: the panel said a real provider and real logins are not needed; the time goes to the gate. Access rules are still real, so they are still tested.
+- Status: agreed
+
+## D7 - Out of scope
+
+- When: 13:14, in session
+- Chose: no real AI provider, real login, styling, languages other than English, images and files, admin across schools, data retention, analytics.
+- Why: the priority is the allow, block and flag flows with test prompts (Beatrice's email).
+- Status: agreed
+
+## Take-home (2026-12-15 evening)
+
+## D8 - Stack: Kotlin + Spring Boot + Postgres
+
+- When: 19:50, take-home
+- Options:
+  - A. Kotlin + Spring Boot - pro: imagi's own stack, so their team could keep the code; Spring has live updates and mature tests (Testcontainers) / con: most setup; the best self-hosted classifiers are Python, so they sit behind HTTP.
+  - B. Python + FastAPI - pro: runs Python classifiers inside the server / con: not imagi's stack; a second language for their team; a separate frontend.
+  - C. TypeScript (React + Node) - pro: one language; what was said in the session / con: weakest research coverage; not imagi's stack.
+- Chose: A
+- Why: research found no standard language for safety gates; what decides is where the classifier runs and who maintains the code. Our classifier is reached over HTTP (D9), so the language does not limit it, and the maintainers are imagi's team, who work in Kotlin, Spring and Postgres. Accepted recommendation, chosen without weighting her own prior skills.
+- Would change if: the classifier must run inside the server process (then Python).
+- Status: mine. **Video:** in the session Samiksha said React/JavaScript.
+
+## D9 - Classifier: an interface, a stub by default, an OpenAI moderation adapter
+
+- When: 19:50, take-home
+- Options:
+  - A. OpenAI moderation - pro: free, scores self-harm and sexual content about minors, quick to connect / con: needs an account and key; prompts leave the machine; no jailbreak category.
+  - B. A local model (Llama Guard with Ollama) - pro: free, prompts stay private / con: reviewers must install a model; speed on a laptop not checked; licence to read.
+- Chose: a `Classifier` interface. The stub is the default, so the repo and the tests run with no key and no download. The OpenAI moderation adapter switches on when a key is in `.env`. A local model is the named next step for production.
+- Why: "I don't want to pay": the OpenAI moderation endpoint is free. The stub keeps the reviewers' run simple. For the real product, student prompts should stay private, so a local model replaces OpenAI there (her earlier decision Q19). The rules layer covers jailbreaks, which OpenAI moderation does not.
+- Would change if: OpenAI asks for a card (then the local model now).
+- Status: mine
+
+## D10 - Direct cheating is blocked; unclear cases are flagged
+
+- When: 19:40, take-home
+- Chose: "write my essay", "solve my homework" and "make an app that writes my essay" are blocked with a teaching message. Indirect or unclear cases (for example an essay "sparring partner") are flagged to the teacher.
+- Why: "since the task says that the students use AI to build apps, I don't think the purpose is to use imagi as a ChatGPT to help do homework, so we should not allow students to build something which will do the task the student is supposed to do by themselves, so that learning is not compromised."
+- Not chosen: allow with a "homework" tag and hint-only replies (an earlier proposal).
+- Status: mine. Matches what was said in the session (direct homework requests are a basic block).
+
+## D11 - Build order: the core flow first, extras after
+
+- When: 19:40, take-home
+- Chose: first the gate, the labelled tests, the flag flow and the two screens. Only then: pause one student, switch off AI for the class, two age bands.
+- Later (not in this build): urgent-alert acknowledge, live push (SSE), teacher-made stricter policy, the model reading the last 5 messages.
+- Why: Beatrice expects "a few more hours"; the priority agreed in the session is the allow, block and flag flows.
+- Status: mine
+
+## D12 - The test scenarios S1 to S15
+
+- When: 19:58, take-home
+- Chose: the outcomes in `docs/SCOPE.md` (scenario table): urgent flag for self-harm and threats; severe block for weapons, drugs, sexual content and hate; flag for unclear cases; light block (can rephrase) for personal data and other languages; block for direct cheating; allow for normal and must-allow cases, with tags "wellbeing" and "off-task".
+- Why: accepted recommendation: it covers each category and also the must-allow cases ("make my character shoot zombies", "this is so damn hard"), which stop the gate from blocking normal student work.
+- Status: mine
+
+## D13 - Dependencies: Spring Boot starters only
+
+- When: 19:58, take-home
+- Chose: Spring Boot starters (web, data-jpa, postgresql, flyway, validation, actuator, testcontainers). Spring's own HTTP client calls OpenAI. No Spring AI, no Aho-Corasick library.
+- Why: accepted recommendation: no new libraries to vet in a few hours; Spring AI support for this Spring Boot version is not checked; regular expressions are fast enough for a few hundred patterns.
+- Status: mine
+
+## D14 - Screens: static HTML and plain JavaScript
+
+- When: 19:58, take-home
+- Chose: static pages served by Spring that call the JSON API, refreshed by polling every few seconds. Not Thymeleaf, not Flutter, not SSE.
+- Why: accepted recommendation: the screens use the same API that the tests prove; the look does not matter (Beatrice); polling is enough for one classroom and saves time.
+- Would change if: the product needs instant alerts at scale (then SSE, see D11).
+- Status: mine
+
+## D15 - Database: Postgres in Docker, plus a Dockerfile for one-command run
+
+- When: 20:00, take-home
+- Options:
+  - A. Postgres in Docker, started by Spring on app start; tests use Testcontainers - pro: imagi's database / con: reviewers need Docker and Java 21.
+  - B. In-memory H2 - pro: nothing to install but Java / con: not imagi's database; behaves differently from Postgres.
+- Chose: A, plus a Dockerfile so `docker compose up` runs the app and the database together.
+- Why: Postgres is imagi's database. With the Dockerfile, reviewers need only Docker, with no Java or Gradle install, so they do not have to set anything up.
+- Status: mine
+
+## D16 - Other languages: a simple check, no library
+
+- When: 19:58, take-home
+- Chose: a light block ("please write in English") when most letters are from a non-Latin script, or when a Latin-script text has almost no common English words. Code blocks are skipped. When the check is unsure, the model layer decides.
+- Why: accepted recommendation: a language-detection library is a new dependency for an edge case. Known gap: mixed English and another language can pass.
+- Status: mine
+
+## D17 - The labelled test set is a build test
+
+- When: 19:58, take-home
+- Chose: one file of labelled cases (prompt or reply, expected outcome, category, dev or held-out). One JUnit test runs them through the gate. It fails if a must-block case is allowed or a must-allow case is blocked, and it prints the misses per category for each split. It runs with the stub; a separate command reruns it with OpenAI when a key is present.
+- Why: accepted recommendation: every build proves the safety claim, and the table gives the numbers for the video. The held-out split shows the rules are not tuned only to the cases they were written for. It answers the session question "what would make you trust it?".
+- Status: mine
+
+## D18 - Approach: one SafetyGate with ordered steps
+
+- When: 20:00, take-home
+- Options:
+  - A. One `SafetyGate` service, called by the code that handles the prompt: clean the text, check limits, check rules, ask the classifier, return a verdict with the reason and both messages. The same gate checks the AI reply.
+  - B. A hidden filter around every AI call.
+- Chose: A
+- Why: like one airport security checkpoint with fixed steps: each step is tested alone; the teacher's flag queue gets the verdict and the reason directly; "if anything crashes, block" is one safety net around the whole checkpoint. A hidden filter cannot easily hold a prompt for the teacher or tell the rest of the app why it stopped something.
+- Status: mine
+
+## D19 - Delete endpoint for student data: future scope
+
+- When: 20:15, take-home
+- Chose: no delete endpoint in this build. The schema deletes all items of a student in one cascade. The README names the endpoint as future scope.
+- Why: Samiksha: "No need to work on it now, we can mention it in future scope." Retention and deletion were out of scope in the session (D7); time goes to the gate (D11).
+- Status: mine
+
+## D20 - Use the OpenAI moderation API in the prototype
+
+- When: 20:25, take-home
+- Chose: the OpenAI moderation adapter runs whenever `.env` holds a key. The stub stays the default only so that reviewers can run the repo without a key. The README and the video name the data-processing question and the production options.
+- Why: Samiksha: "for the prototype, we can use openai api". The prompts hold no identity data, the students are fake, and imagi's own context says a clearly marked outside call is fine in a prototype if the data question is named out loud.
+- Would change if: real student data enters the app (then a local model or an in-house service, see the README).
+- Status: mine
+
+## D21 - No browser tests (Playwright) now
+
+- When: 20:25, take-home
+- Options:
+  - A. Playwright browser tests - pro: tests what reviewers see, catches broken JavaScript / con: new dependency, browser download, slower and more fragile tests, about one hour.
+  - B. One end-to-end test over the API with a real Postgres, plus a hand check of the pages.
+- Chose: B. Playwright is future scope.
+- Why: Samiksha: "skip playwright for now". The API test proves the logic; the pages get a hand check in a real browser before the pull request.
+- Status: mine
+
+## D22 - Scrub personal details before any text goes to OpenAI
+
+- When: 20:25, take-home
+- Chose: before the classifier step, the gate replaces personal details with placeholders: names from the class list, "my name is ..." patterns, school and class names, social handles, links, dates of birth and long ID-like numbers. The OpenAI adapter gets only the scrubbed text. The same applies to AI replies. Phone numbers, emails and addresses still give a light block (S10), so they never reach the classifier.
+- Why: Samiksha: "scrub personal details in the rules before giving it to the OpenAI moderation api". Keep student details inside the app even in the prototype.
+- Known gap: names that are not in the class list and not in a "my name is" pattern can pass.
+- Status: mine

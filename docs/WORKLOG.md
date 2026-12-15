@@ -2,17 +2,59 @@
 
 What happened, in time order: the evidence for "how I worked". One line per event; keep it factual.
 Who: `me` (Samiksha), `Claude` (main session), `agent:<name>` (a sub-agent), `panel` (Beatrice or Zayan).
+Decisions and their reasons are in `DECISIONS.md` (ids in brackets here); scope in `SCOPE.md`.
+
+## 2026-12-15 - the session (11:46-13:25, at imagi's office)
 
 | Time | Who | What | Result / what I checked |
 |---|---|---|---|
-| <HH:MM> | me | <e.g. asked the panel who the user is> | <e.g. answer: the teacher; recorded in SCOPE.md> |
+| 11:46 | panel | Explained the task: a safety gate for student requests to an AI coding tool, allow / block / flag, teacher sees the class | Recorded; task text also sent in writing |
+| 11:52 | me | Drew the system on the whiteboard: student and teacher views, API server, gate, AI tool, database | Panel agreed the basic UI scope; analytics marked nice to have |
+| 12:00 | me | Asked about login and who the user is | Panel: no real login; one teacher, a class of 30 |
+| 12:02 | me | Asked if guardrails should depend on age | Panel: yes, a 12-year-old and an 18-year-old need different guardrails |
+| 12:05 | me | Listed the safety categories: severe content, jailbreak, cheating, personal data; personal data by plain code, no model | Became the rules layer (D2) |
+| 12:08 | me | Proposed checking the AI reply too, not only the prompt | Agreed (D1) |
+| 12:12 | panel | Asked where the gate lives and why a load balancer now | Gate inside the server for now; load balancer reason not fully answered: follow-up in the README |
+| 12:20 | me | Started the planning session with Claude (grill) on screen | Claude asked numbered questions; the panel joined the discussion |
+| 12:34 | panel | Asked how we tell cheating from a legitimate project (an essay "sparring partner") | Agreed it is a gray area: flag, do not guess |
+| 12:44 | panel | Asked what would make me trust the classifier | Answered: test and train before trusting; until then the teacher decides. Follow-up: measured error rates (D17) |
+| 12:50 | me | Chose: the teacher decides gray cases before the AI gets them | Agreed (D4) |
+| 12:54 | me | Chose rules first, then a classifier, to save model calls | Agreed (D2) |
+| 12:57 | me | Chose fail closed | Agreed (D3) |
+| 13:00 | me | Chose a general block message for the student, the full reason for the teacher | Agreed; panel added that the message should teach (D5) |
+| 13:11 | panel | Said a fake AI is fine | Agreed (D6) |
+| 13:14 | me | Listed what is out of scope | Agreed (D7) |
+| 13:18 | panel | Deliverables: code + a short video, by end of next day | Confirmed by email |
+
+## 2026-12-15 - the take-home
+
+| Time | Who | What | Result / what I checked |
+|---|---|---|---|
+| 17:56 | me | Pulled the recording transcript and summary to check what was agreed | Found that the auto-summary called gray-case timing "open"; the transcript shows we agreed (D4) |
+| 18:15 | me | Reviewed my session against the transcript | Gaps to close in the take-home: measured evaluation, a design I can defend, the load balancer answer |
+| 18:40 | me | Set the take-home focus: a gate with measured results, the flag flow end to end, simple screens | Plan written |
+| 19:30 | me | Read Beatrice's email | Scope tightened: "a few more hours"; no write-up; README + video |
+| 19:40 | me | Decided direct cheating is blocked, because students should build apps, not have AI do their own work | D10 |
+| 19:40 | me | Put pause, class switch-off and age bands after the core flow | D11 |
+| 19:45 | me | Asked for the stack trade-offs from research, without weighting my own skills | Chose Kotlin + Spring Boot (D8) |
+| 19:50 | me | Chose a stub classifier plus the free OpenAI moderation API | D9 |
+| 19:58 | me | Accepted the scenario table, dependencies, language check, test set and approach | D12, D13, D14, D16, D17 |
+| 20:00 | me | Asked whether reviewers can run Postgres without setup | Added a Dockerfile so they need only Docker (D15) |
+| 20:00 | me | Asked for the approach in plain words before saying yes | Chose one SafetyGate with ordered steps (D18) |
+| 20:15 | me | Moved the delete endpoint to future scope | D19 |
+| 20:25 | me | Asked why prompts should not go to OpenAI, whether scrubbed prompts are still student data, and whether Lovable is a third party | Kept OpenAI for the prototype (D20); asked for scrubbing before any OpenAI call (D22); production options listed for the README |
+| 20:25 | me | Weighed Playwright browser tests | Skipped for now (D21) |
+| 20:35 | me | Approved the spec | Build started: 11 tasks, core first |
+| 20:39 | Claude | Task 1: project skeleton | `./gradlew test` passed (1 test); app starts with Postgres from compose; health UP |
 
 ## Checkpoints
 
-- <HH:MM> Approach agreed with the panel: <one line>
-- <HH:MM> Core working end to end: <one line>
-- <HH:MM> End of session: <one line>
+- 12:50 Approach agreed with the panel: rules first, then a classifier, both ways, fail closed, teacher decides gray cases.
+- 13:25 End of session: scope and deliverables agreed.
+- 20:35 Take-home spec approved.
 
 ## AI mistakes caught
 
-- <HH:MM> <what the AI got wrong, how I saw it, what I did>
+- 18:20 Claude credited two transcript lines to me that I did not say. The transcript tool puts every line under one speaker. I corrected it; Claude now treats speaker labels in that transcript as unreliable.
+- 19:40 An earlier planning agent proposed "allow homework requests with a tag". I overruled it: it contradicted what we agreed in the session and the purpose of the product (D10).
+- 20:07 Claude's first repo-setup command switched off git hooks. The safety guard stopped it; Claude ran it again without the bypass. Rule kept: never skip a hook.
