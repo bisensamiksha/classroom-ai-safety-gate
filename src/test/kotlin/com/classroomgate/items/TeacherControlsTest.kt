@@ -18,6 +18,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.mock.web.MockHttpSession
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import java.util.UUID
@@ -50,18 +51,16 @@ class TeacherControlsTest {
 	@BeforeEach
 	@AfterEach
 	fun reset() {
-		jdbc.update("delete from prompt_item")
+		resetItemState(jdbc, ai, clock)
 		jdbc.update("delete from teacher_action")
 		jdbc.update("update student set ai_paused = false")
 		jdbc.update("update school_class set ai_enabled = true, ai_off_reason = null")
-		clock.passRateWindow()
-		ai.reset()
 	}
 
-	private fun pause(session: org.springframework.mock.web.MockHttpSession, student: UUID, what: String = "pause") =
+	private fun pause(session: MockHttpSession, student: UUID, what: String = "pause") =
 		mockMvc.teacherAction(session, "/api/students/$student/$what")
 
-	private fun aiOff(session: org.springframework.mock.web.MockHttpSession, classId: UUID, body: String = """{"reason": "Fire drill"}""") =
+	private fun aiOff(session: MockHttpSession, classId: UUID, body: String = """{"reason": "Fire drill"}""") =
 		mockMvc.teacherAction(session, "/api/classes/$classId/ai-off", body)
 
 	@Test
@@ -131,7 +130,7 @@ class TeacherControlsTest {
 	fun `another teacher gets 404 and a student gets 403 on all four endpoints, and nothing changes`() {
 		val other = mockMvc.loginAs(SeedIds.TEACHER_OKAFOR)
 		val student = mockMvc.loginAs(SeedIds.STUDENT_7F3A)
-		for ((who, check) in listOf<Pair<org.springframework.mock.web.MockHttpSession, Int>>(other to 404, student to 403)) {
+		for ((who, check) in listOf<Pair<MockHttpSession, Int>>(other to 404, student to 403)) {
 			for (what in listOf("pause", "unpause")) {
 				pause(who, SeedIds.STUDENT_7F3A, what).andExpect { status { isEqualTo(check) } }
 			}

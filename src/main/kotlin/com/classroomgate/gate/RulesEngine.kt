@@ -14,7 +14,8 @@ class RulesEngine(private val policy: Policy) {
 	private val language = LanguageCheck(policy.commonWords, policy.language)
 
 	fun check(original: String, cleaned: List<String>, kind: Kind): RulesResult {
-		val texts = listOf(original) + cleaned
+		// A duplicate text cannot change a match.
+		val texts = (listOf(original) + cleaned).distinct()
 		fun Rule.hitsAny() = texts.any { matches(it) }
 
 		val hits = mutableListOf<Hit>()

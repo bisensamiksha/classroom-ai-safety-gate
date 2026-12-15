@@ -1,16 +1,14 @@
 package com.classroomgate.ai
 
+import com.classroomgate.boundedDaemonPool
 import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import java.time.Duration
-import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Future
-import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 
 /** The result of one AI call. Neither variant prints the reply text (non-negotiable 5). */
 sealed interface AiResult {
@@ -30,7 +28,7 @@ sealed interface AiResult {
 class AiCaller(private val provider: AiProvider, private val timeout: Duration) : AutoCloseable {
 
 	private val log = LoggerFactory.getLogger(javaClass)
-	private val pool = boundedPool()
+	private val pool = boundedDaemonPool("ai-call")
 
 	fun ask(prompt: String): AiResult {
 		var future: Future<String>? = null
@@ -48,20 +46,6 @@ class AiCaller(private val provider: AiProvider, private val timeout: Duration) 
 
 	override fun close() {
 		pool.shutdownNow()
-	}
-
-	private companion object {
-		const val THREADS = 16
-		const val QUEUE = 256
-
-		fun boundedPool(): ThreadPoolExecutor {
-			val count = AtomicInteger()
-			return ThreadPoolExecutor(
-				THREADS, THREADS, 30, TimeUnit.SECONDS, ArrayBlockingQueue(QUEUE),
-				{ task -> Thread(task, "ai-call-${count.incrementAndGet()}").apply { isDaemon = true } },
-				ThreadPoolExecutor.AbortPolicy(),
-			).apply { allowCoreThreadTimeOut(true) }
-		}
 	}
 }
 

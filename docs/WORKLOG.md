@@ -60,6 +60,7 @@ Times: session times come from the recording; take-home times from 20:37 on come
 | 21:55 | agent:implementer | Tasks 9 and 10: pause one student, switch off AI for the class with a reason | 163 tests pass; a paused prompt never reaches the AI (a counting test double shows 0 calls) |
 | 22:11 | me | Second jailbreak attempt: block, urgent only for severely harmful content; age bands moved to future scope | D24, D25 |
 | 22:11 | Claude | S11 changed to a light block marked as a repeat; test added that self-harm in a repeat still alerts | 164 tests pass |
+| 23:12 | agent:senior-implementer | Cleanup before the pull request: 19 findings from four review agents (reuse, simplification, efficiency, layering), no behaviour change | 164 tests pass; eval unchanged; pages skip polling while the tab is hidden |
 
 ## Checkpoints
 

@@ -2,6 +2,7 @@ package com.classroomgate.eval
 
 import com.classroomgate.gate.Category
 import com.classroomgate.gate.Classifiers
+import com.classroomgate.gate.GateFixtures
 import com.classroomgate.gate.OpenAiModerationClassifier
 import com.classroomgate.gate.GateInput
 import com.classroomgate.gate.Kind
@@ -12,6 +13,7 @@ import com.classroomgate.gate.SafetyGate
 import com.classroomgate.gate.Limits
 import com.classroomgate.gate.MutableClock
 import com.classroomgate.gate.Verdict
+import com.classroomgate.gate.withExtraRule
 import org.junit.jupiter.api.Test
 import java.io.File
 import java.time.Duration
@@ -39,7 +41,7 @@ class EvalTest {
 
 	/** The student id is fixed, so the clock moves on after each case: the rate limit is not what is measured here. */
 	private lateinit var clock: MutableClock
-	private val studentId = UUID.fromString("00000000-0000-0000-0000-000000007f3a")
+	private val studentId = GateFixtures.student
 	private val knownNames = setOf("Sam", "Ava", "Leo", "Ms Rivera", "7B App Builders", "Northfield School")
 
 	@Test

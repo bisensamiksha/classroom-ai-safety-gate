@@ -36,11 +36,7 @@ class AiFailureTest {
 	lateinit var clock: MutableClock
 
 	@BeforeEach
-	fun reset() {
-		jdbc.update("delete from prompt_item")
-		clock.passRateWindow()
-		ai.reset()
-	}
+	fun reset() = resetItemState(jdbc, ai, clock)
 
 	@Test
 	fun `a slow AI reply is cut off at the time limit and the item is blocked with layer ERROR`() {

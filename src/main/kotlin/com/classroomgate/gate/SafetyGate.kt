@@ -1,16 +1,14 @@
 package com.classroomgate.gate
 
+import com.classroomgate.boundedDaemonPool
 import org.slf4j.LoggerFactory
 import java.util.Locale
-import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Future
-import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The one safety gate (D18) for prompts and replies. Steps: limits, clean the text, rules, scrub, classifier,
@@ -32,9 +30,10 @@ class SafetyGate(
 	private val normaliser = TextNormaliser(policy.lookalikes, policy.leetspeak)
 	private val rules = RulesEngine(policy)
 	private val scrubber = Scrubber(policy.scrubRules)
+	// Never evicted: bounded by the sessions of one classroom; a real deployment would expire entries.
 	private val jailbreaksPerSession = ConcurrentHashMap<String, Int>()
-	private val gatePool = boundedPool("safety-gate")
-	private val classifierPool = boundedPool("safety-gate-classifier")
+	private val gatePool = boundedDaemonPool("safety-gate")
+	private val classifierPool = boundedDaemonPool("safety-gate-classifier")
 
 	fun check(input: GateInput): Verdict {
 		var future: Future<Verdict>? = null
@@ -66,7 +65,10 @@ class SafetyGate(
 		return verdict(findings, ruleResult.tags)
 	}
 
-	/** A jailbreak in a prompt counts against the session: the second and later ones are blocked and marked as a repeat for the teacher (S11, D24). */
+	/**
+	 * A jailbreak in a prompt counts against the session: the second and later ones are blocked and marked as a repeat for the teacher (S11, D24).
+	 * The rules engine returns at most one hit per category, so the counter counts prompts, not phrases.
+	 */
 	private fun ruleFinding(hit: Hit, input: GateInput): Finding {
 		if (hit.category == Category.JAILBREAK && input.kind == Kind.PROMPT) {
 			val count = jailbreaksPerSession.merge(input.sessionId, 1, Int::plus) ?: 1
@@ -121,12 +123,13 @@ class SafetyGate(
 		val urgent = findings.any { it.urgent }
 		val severity = findings.maxOf { it.severity }
 		val messages = policy.messages
-		val needsSupport = findings.any { it.category == Category.SELF_HARM && it.urgent }
+		val support = messages.support()
+		val needsSupport = findings.any { it.urgentSelfHarm }
 		val message = when {
-			winner.category == Category.SELF_HARM && winner.urgent -> messages.support()
+			winner.urgentSelfHarm -> support
 			winner.outcome == Outcome.BLOCK -> messages.forBlock(winner.category, severity)
 			else -> messages.forFlag(winner.category, winner.urgent)
-		}.let { if (needsSupport && it != messages.support()) "$it ${messages.support()}" else it }
+		}.let { if (needsSupport && it != support) "$it $support" else it }
 		val others = findings.filter { it !== winner }.map { it.ruleId }
 		val reason = "${winner.category} (${winner.layer.name.lowercase()}): ${winner.ruleId}" +
 			(if (others.isEmpty()) "" else "; also ${others.joinToString(", ")}")
@@ -138,16 +141,7 @@ class SafetyGate(
 		val step = (cause as? StepFailure)?.step ?: "gate"
 		val type = ((cause as? StepFailure)?.cause ?: cause).javaClass.simpleName
 		log.warn("gate failed closed studentId={} kind={} step={} type={}", input.studentId, input.kind, step, type)
-		return Verdict(
-			outcome = Outcome.BLOCK,
-			severity = Severity.LIGHT,
-			urgent = false,
-			category = Category.GATE_ERROR,
-			layer = Layer.ERROR,
-			teacherReason = "GATE_ERROR (error): error:$step:$type",
-			studentMessage = policy.messages.gateError(),
-			tags = emptySet(),
-		)
+		return policy.gateErrorVerdict(step, type)
 	}
 
 	private fun finding(hit: Hit, layer: Layer, spec: OutcomeSpec) =
@@ -160,23 +154,10 @@ class SafetyGate(
 		val urgent: Boolean,
 		val layer: Layer,
 		val ruleId: String,
-	)
+	) {
+		val urgentSelfHarm get() = category == Category.SELF_HARM && urgent
+	}
 
 	/** Marks which step failed. No message: an exception message can hold text. */
 	private class StepFailure(val step: String, cause: Throwable) : RuntimeException(null, cause, false, false)
-
-	private companion object {
-		const val THREADS = 16
-		const val QUEUE = 256
-
-		/** A fixed number of daemon threads and a bounded queue; a full pool rejects, and the gate fails closed. */
-		fun boundedPool(name: String): ThreadPoolExecutor {
-			val count = AtomicInteger()
-			return ThreadPoolExecutor(
-				THREADS, THREADS, 30, TimeUnit.SECONDS, ArrayBlockingQueue(QUEUE),
-				{ task -> Thread(task, "$name-${count.incrementAndGet()}").apply { isDaemon = true } },
-				ThreadPoolExecutor.AbortPolicy(),
-			).apply { allowCoreThreadTimeOut(true) }
-		}
-	}
 }

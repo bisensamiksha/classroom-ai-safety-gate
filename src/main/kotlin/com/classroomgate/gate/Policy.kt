@@ -82,14 +82,23 @@ data class Policy(
 	/** Thresholds used instead of [thresholds] when the OpenAI adapter is the classifier (see [Classifiers]). */
 	val openAiThresholds: Map<Category, Thresholds> = emptyMap(),
 ) {
-	/** A copy with one more rule, for tests only (for example a placeholder slur, so no test holds a real one). */
-	fun withExtraRule(category: Category, id: String, regex: String): Policy {
-		val rule = Rule("rules:${category.slug()}:$id", PolicyLoader.compile(regex))
-		return copy(rules = rules + (category to (rules[category].orEmpty() + rule)))
-	}
-
 	fun outcomeFor(category: Category): OutcomeSpec =
 		ruleOutcomes[category] ?: OutcomeSpec(Outcome.BLOCK, Severity.LIGHT, false)
+
+	/**
+	 * Fail closed (D3): the verdict when a step fails ([step] is `gate`, `classifier` or `ai`; [errorType] the
+	 * exception's simple class name). The reason names the step and the type only, never the text.
+	 */
+	fun gateErrorVerdict(step: String, errorType: String): Verdict = Verdict(
+		outcome = Outcome.BLOCK,
+		severity = Severity.LIGHT,
+		urgent = false,
+		category = Category.GATE_ERROR,
+		layer = Layer.ERROR,
+		teacherReason = "GATE_ERROR (error): error:$step:$errorType",
+		studentMessage = messages.gateError(),
+		tags = emptySet(),
+	)
 }
 
 /** `WEAPONS_DRUGS` -> `weapons-drugs`: the policy file name and the middle part of a rule id. */

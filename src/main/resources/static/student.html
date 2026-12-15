@@ -50,15 +50,6 @@ function showControls(me) {
   updateSend();
 }
 
-async function loadMe() {
-  try {
-    const me = await api('/api/me');
-    document.getElementById('who').textContent = me.label;
-    showControls(me);
-  } catch (e) {
-    backToLogin(e);
-  }
-}
 
 function render(items) {
   const root = document.getElementById('items');
@@ -77,9 +68,10 @@ function render(items) {
 }
 
 async function load() {
-  await loadMe();
   try {
-    const items = await api('/api/my/items');
+    const [me, items] = await Promise.all([api('/api/me'), api('/api/my/items')]);
+    document.getElementById('who').textContent = me.label;
+    showControls(me);
     const json = JSON.stringify(items);
     if (json !== lastJson) { lastJson = json; render(items); }
   } catch (e) {

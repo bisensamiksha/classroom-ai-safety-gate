@@ -101,9 +101,7 @@ class ItemReader(
 				prompt = PromptVerdictView(item.outcome, item.severity, item.urgent, item.category, item.layer, item.teacherReason),
 				tags = item.tagList(),
 				replyText = item.replyText,
-				reply = item.replyOutcome?.let {
-					ReplyVerdictView(item.replyOutcome, item.replyCategory, item.replyLayer, item.replyReason)
-				},
+				reply = item.replyOutcome?.let { ReplyVerdictView(it, item.replyCategory, item.replyLayer, item.replyReason) },
 				remarks = remarksByItem[item.id].orEmpty().map { TeacherRemarkView(it.id, it.teacherId, it.remark, it.createdAt) },
 				createdAt = item.createdAt,
 				updatedAt = item.updatedAt,

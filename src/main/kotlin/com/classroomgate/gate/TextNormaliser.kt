@@ -17,9 +17,6 @@ import java.util.Locale
  */
 class TextNormaliser(private val lookalikes: Map<Int, String>, private val leetspeak: Map<Char, List<Char>>) {
 
-	/** The main reading: every leetspeak symbol takes its first reading. */
-	fun clean(text: String): String = cleanWith(prepare(text)) { 0 }
-
 	/**
 	 * The cleaned copies, the main reading first, without duplicates. With up to [FULL_MIX_LIMIT] symbols that have
 	 * more than one reading, every mix is tried. With more, each symbol gets one reading everywhere, plus the two

@@ -46,6 +46,15 @@ object GateFixtures {
 	}
 }
 
+/** A copy with one more rule, for tests only (for example a placeholder slur, so no test holds a real one). */
+fun Policy.withExtraRule(category: Category, id: String, regex: String): Policy {
+	val rule = Rule("rules:${category.slug()}:$id", PolicyLoader.compile(regex))
+	return copy(rules = rules + (category to (rules[category].orEmpty() + rule)))
+}
+
+/** The main reading: every leetspeak symbol takes its first reading. [TextNormaliser.variants] lists it first. */
+fun TextNormaliser.clean(text: String): String = variants(text).first()
+
 /** A clock the test moves by hand. */
 class MutableClock(var now: Instant = Instant.parse("2026-12-15T10:00:00Z")) : Clock() {
 	fun advance(by: Duration) {

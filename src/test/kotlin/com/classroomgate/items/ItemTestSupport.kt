@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
@@ -53,6 +54,13 @@ class CountingAiProvider(private val delegate: AiProvider) : AiProvider {
 }
 
 fun MutableClock.passRateWindow() = advance(Duration.ofMinutes(2))
+
+/** The reset each item test runs before each test: empty the items, move past the rate-limit window, zero the AI count. */
+fun resetItemState(jdbc: JdbcTemplate, ai: CountingAiProvider, clock: MutableClock) {
+	jdbc.update("delete from prompt_item")
+	clock.passRateWindow()
+	ai.reset()
+}
 
 fun MockMvc.sendPrompt(session: MockHttpSession, text: String): ResultActionsDsl = post("/api/prompts") {
 	this.session = session

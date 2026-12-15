@@ -46,11 +46,7 @@ class PromptAccessTest {
 	lateinit var clock: MutableClock
 
 	@BeforeEach
-	fun reset() {
-		jdbc.update("delete from prompt_item")
-		clock.passRateWindow()
-		ai.reset()
-	}
+	fun reset() = resetItemState(jdbc, ai, clock)
 
 	private val actions = listOf("allow", "block", "remarks")
 	private val remark = """{"remark": "ok"}"""

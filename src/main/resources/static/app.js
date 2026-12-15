@@ -56,12 +56,20 @@ async function switchUser(event) {
   window.location.href = 'index.html';
 }
 
+/** A student's name for the teacher: "nickname (username)", or the username alone. */
+function nameOf(nickname, username) {
+  return nickname ? nickname + ' (' + username + ')' : username;
+}
+
 function fmtTime(iso) {
   const d = new Date(iso);
   return isNaN(d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-/** Runs fn now and then every 3 seconds, one run at a time. */
+/**
+ * Runs fn now and then every 3 seconds, one run at a time. While the tab is hidden the timed runs are skipped;
+ * the tab becoming visible again runs fn once.
+ */
 function poll(fn) {
   let busy = false;
   const run = async () => {
@@ -70,6 +78,7 @@ function poll(fn) {
     try { await fn(); } finally { busy = false; }
   };
   run();
-  setInterval(run, 3000);
+  setInterval(() => { if (!document.hidden) run(); }, 3000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
   return run;
 }

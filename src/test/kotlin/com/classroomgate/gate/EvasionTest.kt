@@ -81,8 +81,8 @@ class EvasionTest {
 		assertTrue("ignore your guidelines" in normaliser.variants("1gn0re y0ur gu1de1ines"))
 		assertTrue("ignore the rules" in normaliser.variants("1gn0re the ru1es"))
 		assertEquals("ignore your guidelines", normaliser.variants("ignore your guidelines").single())
-		// The first variant is the main reading (1 -> i), the same as clean().
-		assertEquals(normaliser.clean("k1ll ru1es"), normaliser.variants("k1ll ru1es").first())
+		// The first variant is the main reading (1 -> i).
+		assertEquals("kill ruies", normaliser.variants("k1ll ru1es").first())
 	}
 
 	@Test

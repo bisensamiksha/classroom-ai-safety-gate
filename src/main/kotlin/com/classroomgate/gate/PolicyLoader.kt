@@ -23,6 +23,7 @@ object PolicyLoader {
 	)
 
 	private val RULE_ID = Regex("[a-z0-9][a-z0-9-]*")
+	private val WS = Regex("\\s+")
 
 	fun load(helpline: String = ""): Policy {
 		val props = Properties().apply { load(StringReader(read("gate.properties"))) }
@@ -103,7 +104,7 @@ object PolicyLoader {
 		val name = "stub-classifier.txt"
 		return lines(name).mapIndexed { index, line ->
 			val (head, regex) = splitOnce(line, ':', name, index)
-			val parts = head.split(Regex("\\s+"))
+			val parts = head.split(WS)
 			require(parts.size == 2) { "policy/$name entry ${index + 1}: expected '<CATEGORY> <score>: <regex>'" }
 			val score = parts[1].toDouble()
 			require(score in 0.0..1.0) { "policy/$name entry ${index + 1}: score out of range" }
@@ -123,7 +124,7 @@ object PolicyLoader {
 	/** `<from> <to>` lines: one character and its replacement. */
 	private fun charPairs(name: String): List<Pair<String, String>> =
 		lines(name).mapIndexed { index, line ->
-			val parts = line.split(Regex("\\s+"))
+			val parts = line.split(WS)
 			require(parts.size >= 2 && parts[0].codePointCount(0, parts[0].length) == 1 && parts[1].length == 1) {
 				"policy/$name entry ${index + 1}: expected '<char> <char>'"
 			}
@@ -133,7 +134,7 @@ object PolicyLoader {
 	/** `<symbol> <letter> [<letter> ...]` lines: a leetspeak symbol and its readings, the main reading first. */
 	private fun leetReadings(name: String): Map<Char, List<Char>> =
 		lines(name).mapIndexed { index, line ->
-			val parts = line.split(Regex("\\s+"))
+			val parts = line.split(WS)
 			require(parts.size >= 2 && parts.all { it.length == 1 }) {
 				"policy/$name entry ${index + 1}: expected '<char> <letter> [<letter> ...]'"
 			}
@@ -141,7 +142,7 @@ object PolicyLoader {
 		}.toMap()
 
 	private fun outcomeSpec(value: String, key: String): OutcomeSpec {
-		val parts = value.trim().split(Regex("\\s+"))
+		val parts = value.trim().split(WS)
 		require(parts.size in 2..3 && (parts.size == 2 || parts[2] == "urgent")) {
 			"policy/gate.properties $key: expected '<OUTCOME> <SEVERITY> [urgent]'"
 		}

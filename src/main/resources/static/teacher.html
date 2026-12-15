@@ -60,7 +60,7 @@ let lastControlsJson = null;
 const remarkBoxes = new Map();
 
 function who(it) {
-  return it.studentNickname ? it.studentNickname + ' (' + it.studentUsername + ')' : it.studentUsername;
+  return nameOf(it.studentNickname, it.studentUsername);
 }
 
 function needsYou(it) {
@@ -218,7 +218,7 @@ function drawControls(cls, list) {
   root.replaceChildren();
   for (const s of list) {
     const row = el('div', null, 'row');
-    const name = s.nickname ? s.nickname + ' (' + s.username + ')' : s.username;
+    const name = nameOf(s.nickname, s.username);
     const btn = el('button', s.aiPaused ? 'Resume AI' : 'Pause AI', s.aiPaused ? 'good' : '');
     btn.type = 'button';
     btn.setAttribute('aria-label', (s.aiPaused ? 'Resume AI for ' : 'Pause AI for ') + name);
@@ -228,31 +228,42 @@ function drawControls(cls, list) {
   }
 }
 
+/** Draws the AI controls only when the class or the students list changed. */
+function showControls(me, list) {
+  const cls = (me.classes || []).find(c => c.id === classId);
+  const json = JSON.stringify([cls, list]);
+  if (json === lastControlsJson || !cls) return;
+  lastControlsJson = json;
+  drawControls(cls, list);
+}
+
+/** Draws the items only when they changed. */
+function showItems(data) {
+  showError(errorBox, '');
+  const json = JSON.stringify(data);
+  if (json === lastJson) return;
+  lastJson = json;
+  items = data;
+  fillFilter();
+  draw();
+}
+
 async function loadControls() {
   try {
-    const me = await api('/api/me');
-    const cls = (me.classes || []).find(c => c.id === classId);
-    const list = await api('/api/classes/' + classId + '/students');
-    const json = JSON.stringify([cls, list]);
-    if (json === lastControlsJson || !cls) return;
-    lastControlsJson = json;
-    drawControls(cls, list);
+    const [me, list] = await Promise.all([api('/api/me'), api('/api/classes/' + classId + '/students')]);
+    showControls(me, list);
   } catch (e) {
     if (!backToLogin(e)) showError(errorBox, 'Could not refresh. Trying again soon.');
   }
 }
 
 async function load() {
-  await loadControls();
   try {
-    const data = await api('/api/classes/' + classId + '/items');
-    showError(errorBox, '');
-    const json = JSON.stringify(data);
-    if (json === lastJson) return;
-    lastJson = json;
-    items = data;
-    fillFilter();
-    draw();
+    const [me, list, data] = await Promise.all([
+      api('/api/me'), api('/api/classes/' + classId + '/students'), api('/api/classes/' + classId + '/items'),
+    ]);
+    showControls(me, list);
+    showItems(data);
   } catch (e) {
     if (!backToLogin(e)) showError(errorBox, 'Could not refresh. Trying again soon.');
   }

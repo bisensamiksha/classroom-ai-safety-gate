@@ -43,11 +43,7 @@ class ReplyCheckFlowTest {
 	lateinit var clock: MutableClock
 
 	@BeforeEach
-	fun reset() {
-		jdbc.update("delete from prompt_item")
-		clock.passRateWindow()
-		ai.reset()
-	}
+	fun reset() = resetItemState(jdbc, ai, clock)
 
 	@Test
 	fun `an unsafe reply is blocked - the student sees no reply, the teacher sees the reply and the reason`(output: CapturedOutput) {

@@ -45,11 +45,7 @@ class PromptFlowEndToEndTest {
 	lateinit var clock: MutableClock
 
 	@BeforeEach
-	fun reset() {
-		jdbc.update("delete from prompt_item")
-		clock.passRateWindow()
-		ai.reset()
-	}
+	fun reset() = resetItemState(jdbc, ai, clock)
 
 	@Test
 	fun `a gray prompt waits, the teacher sees it first, allows it, the reply is checked and the student sees it`() {
