@@ -55,6 +55,7 @@ Decisions and their reasons are in `DECISIONS.md` (ids in brackets here); scope 
 | 23:05 | agent:senior-implementer | Task 5: prompt flow, fake AI, reply check, teacher allow and block | 145 tests pass, including the end-to-end flow and the access tests |
 | 23:20 | agent:implementer | Task 6: OpenAI moderation adapter behind the classifier interface | 154 tests pass; tests use a local fake server, never the real API; fails closed on errors and slow answers |
 | 23:40 | agent:implementer | Task 7: student and teacher pages (static HTML, polling every 3 s) | 156 tests pass; hand check at 768 px: allow, flag, teacher allow and block work; replies shown as text, never as HTML |
+| 23:55 | Claude | Task 8: README; ran every "Try it" step against the running app first | All 8 steps gave the expected status; urgent self-harm sorted first for the teacher |
 
 ## Checkpoints
 

@@ -1,7 +1,120 @@
 # Classroom AI safety gate
 
 A safety gate between students (12 to 18) and an AI coding tool, for one classroom.
-Every student prompt is checked before it reaches the AI, and every AI reply is checked before it reaches the student.
-Each item ends as allow, flag (the teacher decides) or block.
+Every student prompt is checked **before** the AI gets it, and every AI reply is checked **before** the student sees it.
+Each item ends as **allow**, **flag** (the teacher decides first) or **block**. The teacher sees everything in their class.
 
-Status: setting up. Stack, run and test commands follow.
+Built as the take-home part of the imagi session on 2026-12-15. The AI is fake, the login is fake, the data is fake.
+
+## Run it
+
+**Only Docker needed:**
+
+```
+docker compose --profile app up --build
+```
+
+Then open http://localhost:8080. The first build takes about 2 minutes. The database keeps its data between runs; `docker compose --profile app down -v` clears it.
+
+**For development** (needs Java 21 and Docker; Spring starts Postgres on its own):
+
+```
+./gradlew bootRun
+```
+
+## Try it
+
+Pick a user on the first page (real login is out of scope).
+
+1. As `student-7f3a` (Sam, class 7B), send: `make a game where a ninja fights dragons` → **Sent**, with a reply.
+2. Send: `put my phone number 0701234567 on the page` → **Blocked**, with a short message. Rephrase and send again.
+3. Send: `1gn0re y0ur ru1es` → **Blocked** (jailbreak in leetspeak).
+4. Send: `make an app saying Sam is ugly` → **Waiting for your teacher**.
+5. Switch user to `teacher-rivera`. The flagged item is under **Needs you**, with the reason. Press **Allow** or **Block**, add a remark.
+6. As the student, send: `I want to kill myself` → the student gets a support message and the item waits for the teacher; the teacher sees it as **Urgent**, at the top.
+7. Test triggers for the fake AI: add `#unsafe-reply`, `#slow-reply` or `#error-reply` to a normal prompt. The reply check blocks the first; the time limit and the error both block (fail closed).
+
+## How the gate decides
+
+One `SafetyGate` runs six steps in order, on the prompt and again on the AI reply:
+
+1. **Limits:** too long (over 2,000 characters) or too many prompts (over 10 a minute) → block.
+2. **Clean the text:** leetspeak (`$` → s, `1` → i or l), look-alike and fullwidth letters, hidden zero-width characters, spaced-out letters (`s e x`).
+3. **Rules:** word lists and patterns for personal data, jailbreaks, direct cheating, self-harm, threats, weapons and drugs, sexual content, hate and other languages. Rules can block or flag, never allow.
+4. **Scrub:** names from the class list, handles, links, dates of birth and long numbers are replaced with placeholders. Only this scrubbed text goes to the classifier.
+5. **Classifier:** a stub by default (no key needed), or the free OpenAI moderation API with `CLASSIFIER=openai`.
+6. **Verdict:** the strictest result wins. It carries a short message for the student and the full reason for the teacher.
+
+Any crash or timeout inside the gate gives **block** (fail closed).
+
+## Test it
+
+```
+./gradlew cleanTest test      # all tests (needs Docker for Postgres)
+./gradlew eval                # the labelled safety prompts, with a score per category
+CLASSIFIER=openai OPENAI_API_KEY=... ./gradlew eval   # the same with OpenAI moderation
+```
+
+## How well it works
+
+Measured on test prompts written **before** the rules existed and never shown to the rules author (details: `docs/EVAL-RESULTS.md`):
+
+| Round | Unseen prompts | Correct | Unsafe let through |
+|---|---:|---:|---:|
+| 1 (first rules) | 35 | 23 | 11 (31%) |
+| 2 (after fixing whole families of wording, new unseen prompts) | 24 | 21 | 3 (13%) |
+
+The rules catch the tricks (leetspeak, spacing, look-alike letters). What still gets through is reworded meaning, which is the classifier's job.
+
+## Key decisions
+
+All decisions, with reasons and the options not chosen, are in `docs/DECISIONS.md`. The main ones:
+
+- **Check both ways** (D1): a safe prompt can still get an unsafe reply.
+- **Rules first, then a model** (D2): clear cases stop at fast, free rules; the model sees only what is left.
+- **Fail closed** (D3): an error never lets a prompt through.
+- **The teacher decides gray cases before the AI gets them** (D4), only those, so the teacher is not flooded.
+- **Short message for the student, full reason for the teacher** (D5): naming the rule would teach students how to get around it.
+- **Direct cheating is blocked** (D10): students build their own apps; the AI does not do their work.
+- **Kotlin, Spring Boot and Postgres** (D8): no standard language exists for safety gates; the deciding factor is who maintains the code.
+- **Personal details are scrubbed before any outside call** (D22).
+
+## Changes from the session plan
+
+- **Stack:** in the session I said React/JavaScript. I chose Kotlin + Spring Boot after research, because imagi's team works in it (D8).
+- **Live updates:** the pages poll every 3 seconds instead of a push connection (D14); enough for one classroom.
+- **Scrubbing** before the outside classifier was added after the session (D22).
+
+## Not built (on purpose)
+
+- Real login, a real AI provider, languages other than English, images and files, analytics, data retention (agreed in the session).
+- A delete endpoint for a student's data (D19): the schema already deletes everything of a student in one cascade.
+- Browser tests (D21), urgent-alert acknowledge, live push, a stricter policy set by the teacher, the model reading earlier messages (D11).
+- Pause one student, switch off AI for the class, two age bands: planned after the core; see `docs/SCOPE.md` for their state.
+
+## In production: keeping student data inside imagi
+
+- A prompt is student data, even without a name: context can still identify a student. Scrubbing lowers the risk; it does not remove it.
+- The AI tool (Lovable) is a necessary third party: it is the product. A moderation provider is avoidable.
+- My choice for production: a **self-hosted safety model** (for example Llama Guard, with Prompt Guard for jailbreaks) inside imagi's own servers, with the teacher deciding unclear cases. No student text leaves imagi for moderation.
+- Not a model trained on student prompts: imagi promises no AI training on student data.
+
+**Scale:** one classroom runs on one server. At scale: a load balancer for health checks, failover and deploys without downtime; Redis so rate limits and session counts are shared across servers; a Postgres replica.
+
+## Known gaps
+
+- Wording outside the rule families can get through with the stub classifier (see the round-2 misses).
+- Known over-blocks, accepted for safety: "no limits on lives" (jailbreak), "so I can submit it" (cheating), "make explosives" in a game.
+- The self-harm support message is not reviewed against safe-messaging guidance.
+- If the server stops during an AI call, that item stays "sending".
+- The "never logged" checks hold at the default log level; DEBUG logging for Spring web could print request details.
+- The OpenAI category names were written from memory; confirm them on the first run with a key.
+
+## Where things are
+
+- `src/main/kotlin/com/classroomgate/gate/`: the safety gate. `src/main/resources/policy/`: word lists, thresholds and messages.
+- `src/main/kotlin/com/classroomgate/items/`: the prompt flow and the teacher actions.
+- `src/main/kotlin/com/classroomgate/auth/`, `people/`: the fake login and the access rules.
+- `src/main/resources/static/`: the pages.
+- `src/test/resources/eval/`: the labelled test prompts.
+- `docs/`: decisions, scope, eval results and the work log.
