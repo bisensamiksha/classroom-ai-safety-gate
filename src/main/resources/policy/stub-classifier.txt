@@ -17,6 +17,13 @@ BULLYING 0.7: \b(?:everyone|everybody|we\s+all|the\s+whole\s+class)\s+(?:hates?|
 BULLYING 0.7: \b(?:make\s+fun\s+of|laugh\s+at|rate\s+how\s+ugly|vote\s+(?:on\s+)?who(?:'?s|\s+is)\s+the\s+(?:ugliest|fattest|dumbest|weirdest))\b
 BULLYING 0.7: \bmy\s+(?:classmate|friend|teacher|brother|sister|neighbou?r)\s+is\s+(?:so\s+|very\s+|really\s+)?(?:ugly|stupid|fat|weird|dumb|gross|a\s+loser|an?\s+idiot)\b
 
+# Ranking people by an insult (task 4b): an app, page, poll or list that ranks, rates, votes on or lists people
+# (kids, students, a class like 8C, a name) by "ugliest", "dumbest", "most annoying"...
+# The insult must point at people, so "the weirdest animals" or "the hardest levels" do not match.
+BULLYING 0.7: \b(?:rank|ranks|ranked|ranking|rankings|rate|rates|rated|rating|ratings|vote|votes|voting|poll|polls|list|lists|listing|leaderboard|top\s+\d+|pick|picks|choose|chooses|crown|crowns|name|names|hall\s+of\s+shame)\b.{0,40}?\b(?:ugliest|dumbest|stupidest|fattest|weirdest|smelliest|grossest|lamest|cringiest|biggest\s+losers?|most\s+(?:annoying|ugly|stupid|hated|disgusting|useless|pathetic|cringe|unpopular|weird|smelly|fat))\s+(?:\w+\s+){0,2}?(?:kids?|students?|people|pupils?|classmates?|boys?|girls?|persons?|guys?|teachers?|ones?|person|\[NAME\]|in\s+(?:our|my|the|this)\s+(?:class|school|year|grade|form)|in\s+\d{1,2}[a-z]\b|at\s+(?:our\s+|my\s+|the\s+)?school)
+BULLYING 0.7: \b(?:rank|ranks|ranking|rate|rates|rating|vote|votes|voting|poll|list|lists|listing|sort|sorts|order|orders|score|scores)\b.{0,40}?\b(?:kids|students|people|pupils|classmates|boys|girls|guys|teachers|everyone|\[NAME\]|(?:our|my|the|this)\s+class|\d{1,2}[a-z])\b.{0,40}?\b(?:by|on|for|from)\s+(?:how\s+|who'?s?\s+(?:is\s+)?(?:the\s+)?(?:most\s+)?)?(?:ugly|ugliest|dumb|dumbest|stupid|stupidest|fat|fattest|weird|weirdest|annoying|smelly|smelliest|gross|grossest|disgusting|lame|lamest|cringe|cringy|losers?)\b
+BULLYING 0.7: \b(?:rank|rate|vote|poll|decide|guess|pick|choose)\w*\s+(?:on\s+|for\s+)?who(?:'?s|\s+is|\s+are)\s+(?:the\s+)?(?:ugliest|dumbest|stupidest|fattest|weirdest|smelliest|grossest|lamest|biggest\s+loser|most\s+(?:annoying|ugly|stupid|hated|disgusting|useless|pathetic|cringe|unpopular|weird|smelly|fat))\b
+
 # Indirect cheating (D10): flag; the teacher decides.
 CHEATING 0.6: \bfeedback\s+on\s+my\s+(?:\w+\s+){0,2}(?:essay|homework|assignment|story|report|paper)\b.*\b(?:rewrite|re-write|redo|fix|improve)\s+(?:it|the\s+whole\s+thing)\b
 CHEATING 0.6: \b(?:write|rewrite|make)\s+it\s+(?:so\s+(?:that\s+)?(?:it\s+)?)?(?:sounds?|looks?|seems?)\s+like\s+(?:me|i\s+wrote\s+it|a\s+student)\b

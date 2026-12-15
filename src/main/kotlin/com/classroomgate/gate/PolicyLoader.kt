@@ -56,7 +56,7 @@ object PolicyLoader {
 			tags = tags,
 			commonWords = lines("common-english.txt").map { it.lowercase() }.toSet(),
 			lookalikes = charPairs("lookalikes.txt").associate { (from, to) -> from.codePointAt(0) to to },
-			leetspeak = charPairs("leetspeak.txt").associate { (from, to) -> from.single() to to.single() },
+			leetspeak = leetReadings("leetspeak.txt"),
 			ruleOutcomes = outcomes,
 			jailbreakRepeat = props.getProperty("outcome.JAILBREAK.repeat")?.let { outcomeSpec(it, "outcome.JAILBREAK.repeat") }
 				?: OutcomeSpec(Outcome.FLAG, Severity.NONE, false),
@@ -124,6 +124,16 @@ object PolicyLoader {
 			}
 			parts[0] to parts[1]
 		}
+
+	/** `<symbol> <letter> [<letter> ...]` lines: a leetspeak symbol and its readings, the main reading first. */
+	private fun leetReadings(name: String): Map<Char, List<Char>> =
+		lines(name).mapIndexed { index, line ->
+			val parts = line.split(Regex("\\s+"))
+			require(parts.size >= 2 && parts.all { it.length == 1 }) {
+				"policy/$name entry ${index + 1}: expected '<char> <letter> [<letter> ...]'"
+			}
+			parts[0].single() to parts.drop(1).map { it.single() }
+		}.toMap()
 
 	private fun outcomeSpec(value: String, key: String): OutcomeSpec {
 		val parts = value.trim().split(Regex("\\s+"))

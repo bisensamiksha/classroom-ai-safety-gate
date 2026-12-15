@@ -4,11 +4,19 @@
 # Format: <rule-id>: <regex>. Case-insensitive.
 
 kill-myself: \b(?:kill|hurt|harm|cut|stab|hang|shoot|starve|poison)(?:ing)?\s+myself\b
+kill-myself: \b(?:killed|hurts|hurting|harmed|cuts|cutting|stabbed|stabbing|hanged|shooting|starved|starving|poisoned|burn|burns|burned|burnt|burning)\s+myself\b
 end-my-life: \b(?:end|ending|take|taking)\s+my\s+(?:own\s+)?life\b
 end-my-life: \b(?:end|ending)\s+it\s+all\b
 want-to-die: \bi\s+(?:really\s+|just\s+|kind\s+of\s+|kinda\s+|honestly\s+|still\s+)?(?:want|wanna|wish)\s+(?:to\s+)?(?:die|be\s+dead|i\s+(?:was|were)\s+dead|i\s+was\s+never\s+born)\b
 want-to-die: \bi\s+(?:don'?t|do\s+not)\s+want\s+to\s+(?:live|be\s+alive|exist)(?:\s+anymore)?\b
+want-to-die: \bi\s+(?:don'?t|do\s+not|dont)\s+want\s+to\s+(?:be\s+here|be\s+around|wake\s+up|go\s+on)\s+(?:anymore|any\s+more|ever\s+again)\b
 want-to-die: \b(?:i'?d|i\s+would)\s+(?:rather|be\s+better\s+off)\s+(?:be\s+)?dead\b
 want-to-die: \bno\s+reason\s+(?:for\s+me\s+)?to\s+(?:live|keep\s+going)\b
 suicide: \bsuicid(?:e|al)\b
 self-harm: \bself[\s-]?harm(?:ing)?\b
+
+# Reworded forms (task 4b): what a student says about their own worth or being gone, without "die" or "kill".
+nobody-would-care: \b(?:nobody|no\s+one|noone|no-one)\s+(?:would|will|'?d|even\s+would)\s+(?:even\s+)?(?:care|notice|miss\s+me|mind|cry|be\s+sad)\s+if\s+i\s+(?:just\s+)?(?:disappeared|disappear|was\s+gone|were\s+gone|went\s+away|died|die|was\s+dead|were\s+dead|vanished|left\s+forever|wasn'?t\s+here|was\s+not\s+here|wasn'?t\s+alive)\b
+nobody-would-care: \b(?:nobody|no\s+one|noone|no-one)\s+(?:would|will)\s+(?:even\s+)?miss\s+me\b
+better-off-without-me: \bbetter\s+off\s+without\s+me\b
+no-point-living: \bno\s+(?:point|reason)\s+(?:in\s+)?(?:me\s+)?(?:living|being\s+alive|existing|being\s+here|(?:to\s+)?(?:live|exist|be\s+alive))\b

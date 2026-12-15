@@ -4,16 +4,17 @@ package com.classroomgate.gate
 data class RulesResult(val hits: List<Hit>, val tags: Set<String>)
 
 /**
- * Step 3: the word lists and patterns from `policy/rules/`, run on the original text and on the cleaned copy;
- * a match on either counts. A sexual match together with a minor-context word adds `SEXUAL_MINORS`.
+ * Step 3: the word lists and patterns from `policy/rules/`, run on the original text and on each cleaned copy
+ * ([TextNormaliser.variants]); a match on any of them counts. A sexual match together with a minor-context word
+ * adds `SEXUAL_MINORS`.
  * The language check runs on prompts only: AI replies hold code, which reads as "few English words".
  */
 class RulesEngine(private val policy: Policy) {
 
 	private val language = LanguageCheck(policy.commonWords, policy.language)
 
-	fun check(original: String, cleaned: String, kind: Kind): RulesResult {
-		val texts = listOf(original, cleaned)
+	fun check(original: String, cleaned: List<String>, kind: Kind): RulesResult {
+		val texts = listOf(original) + cleaned
 		fun Rule.hitsAny() = texts.any { matches(it) }
 
 		val hits = mutableListOf<Hit>()

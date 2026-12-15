@@ -68,7 +68,8 @@ data class Policy(
 	val tags: Map<String, List<Rule>>,
 	val commonWords: Set<String>,
 	val lookalikes: Map<Int, String>,
-	val leetspeak: Map<Char, Char>,
+	/** Each leetspeak symbol and its readings, the main reading first (`1` -> `i`, `l`). */
+	val leetspeak: Map<Char, List<Char>>,
 	val ruleOutcomes: Map<Category, OutcomeSpec>,
 	val jailbreakRepeat: OutcomeSpec,
 	val thresholds: Map<Category, Thresholds>,

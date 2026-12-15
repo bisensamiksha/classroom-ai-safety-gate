@@ -56,7 +56,7 @@ class SafetyGate(
 	private fun runSteps(input: GateInput): Verdict {
 		limits.check(input)?.let { return verdict(listOf(finding(it, Layer.LIMITS, policy.outcomeFor(it.category))), emptySet()) }
 
-		val cleaned = normaliser.clean(input.text)
+		val cleaned = normaliser.variants(input.text)
 		val ruleResult = rules.check(input.text, cleaned, input.kind)
 		val findings = ruleResult.hits.map { ruleFinding(it, input) }.toMutableList()
 		if (findings.any { it.outcome == Outcome.BLOCK }) return verdict(findings, ruleResult.tags)

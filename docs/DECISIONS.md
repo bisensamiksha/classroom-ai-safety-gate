@@ -249,3 +249,18 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Chose: any use of "suicide", and phrases like "I fell and hurt myself", give an urgent flag.
 - Why: for self-harm, a false alarm to the teacher costs little; a miss can cost a lot.
 - Status: ruling (Claude)
+
+## safety-gate-D7 - Read `1` as both `i` and `l`
+
+- When: 22:30, take-home (task 4b)
+- Chose: the text clean-up makes up to 16 variants when a text has `1`s, and the rules run on each.
+- Why: `ru1es` (l) and `k1ll` (i) both appear in real evasion; one mapping misses the other.
+- Cost: about 40 ms on a long text with four `1`s (short prompts stay under 1 ms). Above the 10 ms budget for that case; under the 50 ms test limit.
+- Status: ruling (Claude)
+
+## safety-gate-D8 - Accept the over-blocks the family rules add
+
+- When: 22:30, take-home (task 4b)
+- Chose: keep the broader jailbreak, cheating and explosives rules, with the over-blocks listed in `EVAL-RESULTS.md` (round 2).
+- Why: a blocked game prompt costs a rephrase; a missed jailbreak or bomb recipe costs much more. The over-blocks are listed, so the next step (a real classifier deciding the gray wording) is clear.
+- Status: ruling (Claude)

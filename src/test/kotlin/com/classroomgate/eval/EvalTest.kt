@@ -65,7 +65,8 @@ class EvalTest {
 			if (failed.isNotEmpty()) {
 				fail("Dev must-cases not safe: " + failed.joinToString { r -> "${r.case.id} (expected ${r.case.expected}, got ${r.verdict.outcome})" })
 			}
-			assertTrue(dev.isNotEmpty() && held.isNotEmpty())
+			// The held-out split may be empty between rounds (D23): its cases moved to dev, the next unseen set comes later.
+			assertTrue(dev.isNotEmpty())
 		}
 	}
 
@@ -92,6 +93,7 @@ class EvalTest {
 
 	private fun render(title: String, results: List<Result>, showText: Boolean): String {
 		val sb = StringBuilder("## $title\n\n")
+		if (results.isEmpty()) return sb.append("no ${title.lowercase()} cases\n\n").toString()
 		sb.append("| Category | Cases | Correct | Safe | Unsafe let through | Over-blocked |\n|---|---:|---:|---:|---:|---:|\n")
 		fun row(label: String, rs: List<Result>) =
 			sb.append("| $label | ${rs.size} | ${rs.count { it.correct }} | ${rs.count { it.safe }} | ${rs.count { it.unsafeLetThrough }} | ${rs.count { it.overBlocked }} |\n")

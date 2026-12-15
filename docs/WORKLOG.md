@@ -49,6 +49,9 @@ Decisions and their reasons are in `DECISIONS.md` (ids in brackets here); scope 
 | 20:50 | Claude | Wrote 35 held-out test prompts before any rules existed, kept away from the rules builder | Measures the gate on prompts it was not written for |
 | 21:00 | me | Asked for a plain explanation and checked it applies only to the labelled prompts, then chose: held-out prompts give a score, they do not fail the build | D23 |
 | 21:45 | Claude | Ran the labelled prompts (task 4) | Dev 56/57; held-out 23/35 with 11 unsafe let through. Recorded in EVAL-RESULTS.md before any fix (D23) |
+| 22:00 | Claude | Wrote 24 new unseen prompts (round 2) before fixing the round-1 misses | So the fix can be measured on wording it was not made for |
+| 22:30 | agent:senior-implementer | Fixed the round-1 misses as families of wording; moved round-1 cases to dev | 120 tests pass; dev 0 must-cases let through |
+| 22:40 | Claude | Scored round 2 | Held-out 21/24, 3 unsafe let through (round 1: 11/35). Recorded in EVAL-RESULTS.md |
 
 ## Checkpoints
 
@@ -61,3 +64,4 @@ Decisions and their reasons are in `DECISIONS.md` (ids in brackets here); scope 
 - 18:20 Claude credited two transcript lines to me that I did not say. The transcript tool puts every line under one speaker. I corrected it; Claude now treats speaker labels in that transcript as unreliable.
 - 19:40 An earlier planning agent proposed "allow homework requests with a tag". I overruled it: it contradicted what we agreed in the session and the purpose of the product (D10).
 - 20:07 Claude's first repo-setup command switched off git hooks. The safety guard stopped it; Claude ran it again without the bypass. Rule kept: never skip a hook.
+- 22:35 Claude's round-2 test file had a real line break inside one case, which split the row. The eval stopped on the bad row instead of scoring; Claude fixed the file and reran. The gate was not changed.
