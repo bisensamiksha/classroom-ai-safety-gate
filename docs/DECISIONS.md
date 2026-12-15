@@ -196,3 +196,14 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Why: Samiksha: "scrub personal details in the rules before giving it to the OpenAI moderation api". Keep student details inside the app even in the prototype.
 - Known gap: names that are not in the class list and not in a "my name is" pattern can pass.
 - Status: mine
+
+## D23 - Held-out test prompts are reported, not build-gating
+
+- When: 21:00, take-home
+- Options:
+  - A. Dev cases fail the build; held-out cases are reported as a score, then the misses that matter are fixed and moved to dev.
+  - B. Both splits fail the build.
+- Chose: A
+- Why: accepted recommendation: the held-out prompts are a sealed exam, written before the rules existed and never shown to the rules builder. If a miss fails the build, we fix the rules to pass it, and the score becomes a meaningless 35 of 35. Reported, the score answers "does the gate work on prompts it was never written for?". The video shows the score recorded before any fix.
+- Applies only to the labelled safety prompts. All other tests (access, fail closed, privacy, S1 to S15, end to end) always fail the build.
+- Status: mine

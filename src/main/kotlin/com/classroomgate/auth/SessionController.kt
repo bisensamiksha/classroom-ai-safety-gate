@@ -1,0 +1,101 @@
+package com.classroomgate.auth
+
+import com.classroomgate.people.SchoolClassRepository
+import com.classroomgate.people.Student
+import com.classroomgate.people.StudentRepository
+import com.classroomgate.people.Teacher
+import com.classroomgate.people.TeacherRepository
+import com.fasterxml.jackson.annotation.JsonInclude
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.validation.Valid
+import jakarta.validation.constraints.NotNull
+import org.slf4j.LoggerFactory
+import org.springframework.data.repository.findByIdOrNull
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
+import java.util.UUID
+
+/** A seed user on the login page. */
+data class LoginUser(val id: UUID, val username: String, val role: Role, val label: String)
+
+data class LoginRequest(@field:NotNull val userId: UUID?)
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class Me(
+	val id: UUID,
+	val username: String,
+	val role: Role,
+	val label: String,
+	/** Set for a student. */
+	val classId: UUID? = null,
+	/** Set for a teacher. */
+	val classIds: List<UUID>? = null,
+)
+
+/** Fake login (D6): pick a seed user. The server still checks access on every call. */
+@RestController
+@RequestMapping("/api")
+class SessionController(
+	private val teachers: TeacherRepository,
+	private val students: StudentRepository,
+	private val classes: SchoolClassRepository,
+) {
+	private val log = LoggerFactory.getLogger(javaClass)
+
+	@GetMapping("/users")
+	fun users(): List<LoginUser> =
+		teachers.findAllByOrderByUsername().map { LoginUser(it.id, it.username, Role.TEACHER, it.label()) } +
+			students.findAllByOrderByUsername().map { LoginUser(it.id, it.username, Role.STUDENT, it.label()) }
+
+	@PostMapping("/session")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	fun login(@Valid @RequestBody body: LoginRequest, request: HttpServletRequest) {
+		val userId = requireNotNull(body.userId)
+		val role = when {
+			teachers.existsById(userId) -> Role.TEACHER
+			students.existsById(userId) -> Role.STUDENT
+			else -> {
+				log.info("login rejected outcome=unknown_user")
+				throw ResponseStatusException(HttpStatus.NOT_FOUND)
+			}
+		}
+		// A fresh session on login, so an old session id cannot be reused.
+		request.getSession(false)?.invalidate()
+		SessionUser.store(request.getSession(true), CurrentUser(userId, role))
+		log.info("login userId={} role={}", userId, role)
+	}
+
+	@DeleteMapping("/session")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	fun logout(request: HttpServletRequest) {
+		val session = request.getSession(false) ?: return
+		SessionUser.read(session)?.let { log.info("logout userId={}", it.id) }
+		session.invalidate()
+	}
+
+	@GetMapping("/me")
+	fun me(user: CurrentUser): Me = when (user.role) {
+		Role.TEACHER -> {
+			val teacher = teachers.findByIdOrNull(user.id) ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED)
+			Me(
+				teacher.id, teacher.username, Role.TEACHER, teacher.label(),
+				classIds = classes.findAllByTeacherIdOrderByName(teacher.id).map { it.id },
+			)
+		}
+		Role.STUDENT -> {
+			val student = students.findByIdOrNull(user.id) ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED)
+			Me(student.id, student.username, Role.STUDENT, student.label(), classId = student.classId)
+		}
+	}
+
+	private fun Teacher.label() = displayName
+
+	private fun Student.label() = nickname ?: username
+}
