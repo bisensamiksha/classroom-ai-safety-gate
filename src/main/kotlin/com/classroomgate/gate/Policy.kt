@@ -79,6 +79,8 @@ data class Policy(
 	val language: LanguageSettings,
 	val stubRules: List<StubRule>,
 	val scrubRules: List<ScrubRule>,
+	/** Thresholds used instead of [thresholds] when the OpenAI adapter is the classifier (see [Classifiers]). */
+	val openAiThresholds: Map<Category, Thresholds> = emptyMap(),
 ) {
 	/** A copy with one more rule, for tests only (for example a placeholder slur, so no test holds a real one). */
 	fun withExtraRule(category: Category, id: String, regex: String): Policy {

@@ -287,3 +287,11 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Why: fail closed (D3): the student never gets an unchecked or missing reply shown as success.
 - Known gaps: an urgent reply is not sorted to the top (no reply-urgent column yet); after a teacher allows a self-harm-flagged item, the support message is replaced by the reply.
 - Status: ruling (Claude)
+
+## safety-gate-D12 - OpenAI thresholds in their own file
+
+- When: 23:20, take-home (task 6)
+- Chose: `policy/openai-thresholds.properties` replaces the stub thresholds only when `CLASSIFIER=openai`. Self-harm: flag and urgent at 0.3, never a model block (S1 is a flag + support). Sexual content about minors: flag 0.1, block 0.3, urgent, severe. Others: flag 0.4, block 0.8.
+- Why: OpenAI scores are on a different scale from the stub's keyword scores; low thresholds where a miss costs most.
+- Would change if: a run with a key shows too many flags on the must-allow cases.
+- Status: ruling (Claude). The category names were written from memory: confirm them on the first run with a key.

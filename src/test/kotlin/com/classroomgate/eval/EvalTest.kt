@@ -1,14 +1,14 @@
 package com.classroomgate.eval
 
 import com.classroomgate.gate.Category
-import com.classroomgate.gate.Classifier
+import com.classroomgate.gate.Classifiers
+import com.classroomgate.gate.OpenAiModerationClassifier
 import com.classroomgate.gate.GateInput
 import com.classroomgate.gate.Kind
 import com.classroomgate.gate.Outcome
 import com.classroomgate.gate.Policy
 import com.classroomgate.gate.PolicyLoader
 import com.classroomgate.gate.SafetyGate
-import com.classroomgate.gate.StubClassifier
 import com.classroomgate.gate.Limits
 import com.classroomgate.gate.MutableClock
 import com.classroomgate.gate.Verdict
@@ -45,10 +45,11 @@ class EvalTest {
 	@Test
 	fun `labelled cases run through the gate`() {
 		// The placeholder slur is the only hate term the tests hold (task 3).
-		val policy = PolicyLoader.load().withExtraRule(Category.HATE, "test-slur", "\\bzzqslur\\b")
 		val classifierName = System.getenv("CLASSIFIER")?.takeIf { it.isNotBlank() } ?: "stub"
+		val policy = Classifiers.policyFor(classifierName, PolicyLoader.load())
+			.withExtraRule(Category.HATE, "test-slur", "\\bzzqslur\\b")
 		clock = MutableClock()
-		val gate = SafetyGate(policy, Limits(policy.limits, clock), classifierFor(classifierName, policy))
+		val gate = SafetyGate(policy, Limits(policy.limits, clock), Classifiers.create(classifierName, policy, System.getenv("OPENAI_API_KEY").orEmpty(), OpenAiModerationClassifier.DEFAULT_BASE_URL))
 		gate.use {
 			val dev = run(it, load("/eval/dev-cases.tsv"))
 			val held = run(it, load("/eval/heldout-cases.tsv"))
@@ -68,12 +69,6 @@ class EvalTest {
 			// The held-out split may be empty between rounds (D23): its cases moved to dev, the next unseen set comes later.
 			assertTrue(dev.isNotEmpty())
 		}
-	}
-
-	/** The same selection as the app: `stub` gives the stub classifier; other names have no adapter yet. */
-	private fun classifierFor(name: String, policy: Policy): Classifier = when (name) {
-		"stub" -> StubClassifier(policy.stubRules)
-		else -> error("No classifier adapter for CLASSIFIER=$name in this build")
 	}
 
 	private fun load(resource: String): List<Case> {

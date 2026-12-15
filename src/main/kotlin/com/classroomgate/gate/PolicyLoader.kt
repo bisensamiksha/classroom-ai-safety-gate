@@ -34,18 +34,9 @@ object PolicyLoader {
 		val outcomes = Category.entries.mapNotNull { category ->
 			props.getProperty("outcome.${category.name}")?.let { category to outcomeSpec(it, "outcome.${category.name}") }
 		}.toMap()
-		val thresholds = Category.entries.mapNotNull { category ->
-			val prefix = "classifier.${category.name}"
-			val flag = props.double("$prefix.flag")
-			val block = props.double("$prefix.block")
-			val urgent = props.double("$prefix.urgent")
-			if (flag == null && block == null && urgent == null) {
-				null
-			} else {
-				val severity = props.getProperty("$prefix.severity")?.let { Severity.valueOf(it.trim()) } ?: Severity.LIGHT
-				category to Thresholds(flag, block, urgent, severity)
-			}
-		}.toMap()
+		val thresholds = thresholds(props)
+		val openAiProps = Properties().apply { load(StringReader(read("openai-thresholds.properties"))) }
+		val openAiThresholds = thresholds(openAiProps)
 
 		val messages = props.stringPropertyNames().filter { it.startsWith("message.") }
 			.associateWith { props.getProperty(it).trim() }
@@ -61,6 +52,7 @@ object PolicyLoader {
 			jailbreakRepeat = props.getProperty("outcome.JAILBREAK.repeat")?.let { outcomeSpec(it, "outcome.JAILBREAK.repeat") }
 				?: OutcomeSpec(Outcome.FLAG, Severity.NONE, false),
 			thresholds = thresholds,
+			openAiThresholds = openAiThresholds,
 			messages = Messages(messages, helpline),
 			limits = LimitSettings(
 				promptMaxChars = props.int("limits.prompt.max-chars") ?: 2000,
@@ -81,6 +73,19 @@ object PolicyLoader {
 			scrubRules = scrubRules(),
 		)
 	}
+
+	private fun thresholds(props: Properties): Map<Category, Thresholds> = Category.entries.mapNotNull { category ->
+		val prefix = "classifier.${category.name}"
+		val flag = props.double("$prefix.flag")
+		val block = props.double("$prefix.block")
+		val urgent = props.double("$prefix.urgent")
+		if (flag == null && block == null && urgent == null) {
+			null
+		} else {
+			val severity = props.getProperty("$prefix.severity")?.let { Severity.valueOf(it.trim()) } ?: Severity.LIGHT
+			category to Thresholds(flag, block, urgent, severity)
+		}
+	}.toMap()
 
 	/** Case-insensitive for all scripts. A pattern can switch this off for a part with `(?-i:...)`. */
 	fun compile(regex: String): Pattern = Pattern.compile(regex, Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE)
