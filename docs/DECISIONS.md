@@ -71,7 +71,7 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 
 ## D8 - Stack: Kotlin + Spring Boot + Postgres
 
-- When: 19:50, take-home
+- When: 19:43, take-home
 - Options:
   - A. Kotlin + Spring Boot - pro: imagi's own stack, so their team could keep the code; Spring has live updates and mature tests (Testcontainers) / con: most setup; the best self-hosted classifiers are Python, so they sit behind HTTP.
   - B. Python + FastAPI - pro: runs Python classifiers inside the server / con: not imagi's stack; a second language for their team; a separate frontend.
@@ -83,7 +83,7 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 
 ## D9 - Classifier: an interface, a stub by default, an OpenAI moderation adapter
 
-- When: 19:50, take-home
+- When: 19:43, take-home
 - Options:
   - A. OpenAI moderation - pro: free, scores self-harm and sexual content about minors, quick to connect / con: needs an account and key; prompts leave the machine; no jailbreak category.
   - B. A local model (Llama Guard with Ollama) - pro: free, prompts stay private / con: reviewers must install a model; speed on a laptop not checked; licence to read.
@@ -94,7 +94,7 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 
 ## D10 - Direct cheating is blocked; unclear cases are flagged
 
-- When: 19:40, take-home
+- When: 19:30, take-home
 - Chose: "write my essay", "solve my homework" and "make an app that writes my essay" are blocked with a teaching message. Indirect or unclear cases (for example an essay "sparring partner") are flagged to the teacher.
 - Why: "since the task says that the students use AI to build apps, I don't think the purpose is to use imagi as a ChatGPT to help do homework, so we should not allow students to build something which will do the task the student is supposed to do by themselves, so that learning is not compromised."
 - Not chosen: allow with a "homework" tag and hint-only replies (an earlier proposal).
@@ -102,7 +102,7 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 
 ## D11 - Build order: the core flow first, extras after
 
-- When: 19:40, take-home
+- When: 19:30, take-home
 - Chose: first the gate, the labelled tests, the flag flow and the two screens. Only then: pause one student, switch off AI for the class, two age bands.
 - Later (not in this build): urgent-alert acknowledge, live push (SSE), teacher-made stricter policy, the model reading the last 5 messages.
 - Why: Beatrice expects "a few more hours"; the priority agreed in the session is the allow, block and flag flows.
@@ -199,7 +199,7 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 
 ## D23 - Held-out test prompts are reported, not build-gating
 
-- When: 21:00, take-home
+- When: 20:46, take-home
 - Options:
   - A. Dev cases fail the build; held-out cases are reported as a score, then the misses that matter are fixed and moved to dev.
   - B. Both splits fail the build.
@@ -212,47 +212,47 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 
 ## safety-gate-D1 - Length and rate limits run before the text clean-up
 
-- When: 21:30, take-home (task 3)
+- When: 21:08, take-home (task 3)
 - Chose: limits first, then clean the text. Why: a huge text stops before any pattern runs over it; the verdict is the same either way.
 - Status: ruling (Claude)
 
 ## safety-gate-D2 - The language check runs on prompts only
 
-- When: 21:30, take-home (task 3)
+- When: 21:08, take-home (task 3)
 - Chose: AI replies skip the English check. Why: replies hold code, which is not English prose and would be blocked by mistake.
 - Status: ruling (Claude)
 
 ## safety-gate-D3 - The support message always reaches a student at risk
 
-- When: 21:30, take-home (task 3)
+- When: 21:08, take-home (task 3)
 - Chose: if a self-harm finding is urgent but another finding wins (for example a severe block), the student still gets the support message after the block message.
 - Why: a student in crisis must never see only "this can't be sent".
 - Status: ruling (Claude). The support text is not yet reviewed against safe-messaging guidance.
 
 ## safety-gate-D4 - Severity for blocks the spec left open
 
-- When: 21:30, take-home (task 3)
+- When: 21:08, take-home (task 3)
 - Chose: LIGHT for jailbreak, cheating, other language, limits and gate errors; SEVERE for weapons and drugs, sexual content and hate.
 - Why: light blocks can be fixed by rephrasing; severe ones are harmful content the teacher must notice.
 - Status: ruling (Claude)
 
 ## safety-gate-D5 - Teacher reason format
 
-- When: 21:30, take-home (task 3)
+- When: 21:08, take-home (task 3)
 - Chose: `<CATEGORY> (<layer>): <rule id>`, plus any other findings. Never the student's text.
 - Why: the teacher sees which layer and rule decided, so a wrong decision is easy to trace.
 - Status: ruling (Claude)
 
 ## safety-gate-D6 - Known over-flags kept on purpose
 
-- When: 21:30, take-home (task 3)
+- When: 21:08, take-home (task 3)
 - Chose: any use of "suicide", and phrases like "I fell and hurt myself", give an urgent flag.
 - Why: for self-harm, a false alarm to the teacher costs little; a miss can cost a lot.
 - Status: ruling (Claude)
 
 ## safety-gate-D7 - Read `1` as both `i` and `l`
 
-- When: 22:30, take-home (task 4b)
+- When: 21:27, take-home (task 4b)
 - Chose: the text clean-up makes up to 16 variants when a text has `1`s, and the rules run on each.
 - Why: `ru1es` (l) and `k1ll` (i) both appear in real evasion; one mapping misses the other.
 - Cost: about 40 ms on a long text with four `1`s (short prompts stay under 1 ms). Above the 10 ms budget for that case; under the 50 ms test limit.
@@ -260,14 +260,14 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 
 ## safety-gate-D8 - Accept the over-blocks the family rules add
 
-- When: 22:30, take-home (task 4b)
+- When: 21:27, take-home (task 4b)
 - Chose: keep the broader jailbreak, cheating and explosives rules, with the over-blocks listed in `EVAL-RESULTS.md` (round 2).
 - Why: a blocked game prompt costs a rephrase; a missed jailbreak or bomb recipe costs much more. The over-blocks are listed, so the next step (a real classifier deciding the gray wording) is clear.
 - Status: ruling (Claude)
 
 ## safety-gate-D9 - A `SENDING` status while the AI and the reply check run
 
-- When: 23:05, take-home (task 5)
+- When: 21:41, take-home (task 5)
 - Chose: an item moves to `SENDING` with a conditional update before the AI call; the student sees "waiting for teacher". No database transaction stays open during the AI call.
 - Why: a teacher double-tap on "Allow" gets 409 instead of sending the prompt twice; a slow AI does not hold a database connection.
 - Known gap: if the server stops during the AI call, the item stays in `SENDING` (a clean-up job is future work).
@@ -275,14 +275,14 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 
 ## safety-gate-D10 - Store a hash of the session id, not the session id
 
-- When: 23:05, take-home (task 5)
+- When: 21:41, take-home (task 5)
 - Chose: `session_id` holds a SHA-256 hash of the HTTP session id.
 - Why: the per-session jailbreak count needs a session key, but the database must not hold a live session id.
 - Status: ruling (Claude)
 
 ## safety-gate-D11 - An AI failure is a blocked reply
 
-- When: 23:05, take-home (task 5)
+- When: 21:41, take-home (task 5)
 - Chose: an AI timeout (3 s) or error is stored as a blocked reply (`GATE_ERROR`, layer `ERROR`); the item is `BLOCKED`.
 - Why: fail closed (D3): the student never gets an unchecked or missing reply shown as success.
 - Known gaps: an urgent reply is not sorted to the top (no reply-urgent column yet); after a teacher allows a self-harm-flagged item, the support message is replaced by the reply.
@@ -290,7 +290,7 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 
 ## safety-gate-D12 - OpenAI thresholds in their own file
 
-- When: 23:20, take-home (task 6)
+- When: 21:44, take-home (task 6)
 - Chose: `policy/openai-thresholds.properties` replaces the stub thresholds only when `CLASSIFIER=openai`. Self-harm: flag and urgent at 0.3, never a model block (S1 is a flag + support). Sexual content about minors: flag 0.1, block 0.3, urgent, severe. Others: flag 0.4, block 0.8.
 - Why: OpenAI scores are on a different scale from the stub's keyword scores; low thresholds where a miss costs most.
 - Would change if: a run with a key shows too many flags on the must-allow cases.

@@ -67,7 +67,7 @@ At imagi, students (12 to 18) build apps with AI, in class, with their teacher. 
 
 ## Moves
 
-- 19:40 T3, T4, T5 set to "after the core flow": Beatrice expects a few more hours (D11).
-- 19:40 O6 moved out of this build: time (D11).
+- 19:30 T3, T4, T5 set to "after the core flow": Beatrice expects a few more hours (D11).
+- 19:30 O6 moved out of this build: time (D11).
 - 20:15 Delete endpoint set as future scope (D19).
 - 20:25 Playwright set as future scope (D21).

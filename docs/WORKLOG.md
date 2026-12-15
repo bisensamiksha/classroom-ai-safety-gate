@@ -3,6 +3,7 @@
 What happened, in time order: the evidence for "how I worked". One line per event; keep it factual.
 Who: `me` (Samiksha), `Claude` (main session), `agent:<name>` (a sub-agent), `panel` (Beatrice or Zayan).
 Decisions and their reasons are in `DECISIONS.md` (ids in brackets here); scope in `SCOPE.md`.
+Times: session times come from the recording; take-home times from 20:37 on come from the clock or the git commit times. Times before 20:37 that the clock did not record are approximate.
 
 ## 2026-12-15 - the session (11:46-13:25, at imagi's office)
 
@@ -33,11 +34,11 @@ Decisions and their reasons are in `DECISIONS.md` (ids in brackets here); scope 
 | 17:56 | me | Pulled the recording transcript and summary to check what was agreed | Found that the auto-summary called gray-case timing "open"; the transcript shows we agreed (D4) |
 | 18:15 | me | Reviewed my session against the transcript | Gaps to close in the take-home: measured evaluation, a design I can defend, the load balancer answer |
 | 18:40 | me | Set the take-home focus: a gate with measured results, the flag flow end to end, simple screens | Plan written |
-| 19:30 | me | Read Beatrice's email | Scope tightened: "a few more hours"; no write-up; README + video |
-| 19:40 | me | Decided direct cheating is blocked, because students should build apps, not have AI do their own work | D10 |
-| 19:40 | me | Put pause, class switch-off and age bands after the core flow | D11 |
-| 19:45 | me | Asked for the stack trade-offs from research, without weighting my own skills | Chose Kotlin + Spring Boot (D8) |
-| 19:50 | me | Chose a stub classifier plus the free OpenAI moderation API | D9 |
+| 19:24 | me | Read Beatrice's email | Scope tightened: "a few more hours"; no write-up; README + video |
+| 19:30 | me | Decided direct cheating is blocked, because students should build apps, not have AI do their own work | D10 |
+| 19:30 | me | Put pause, class switch-off and age bands after the core flow | D11 |
+| 19:35 | me | Asked for the stack trade-offs from research, without weighting my own skills | Chose Kotlin + Spring Boot (D8) |
+| 19:43 | me | Chose a stub classifier plus the free OpenAI moderation API | D9 |
 | 19:58 | me | Accepted the scenario table, dependencies, language check, test set and approach | D12, D13, D14, D16, D17 |
 | 20:00 | me | Asked whether reviewers can run Postgres without setup | Added a Dockerfile so they need only Docker (D15) |
 | 20:00 | me | Asked for the approach in plain words before saying yes | Chose one SafetyGate with ordered steps (D18) |
@@ -46,16 +47,16 @@ Decisions and their reasons are in `DECISIONS.md` (ids in brackets here); scope 
 | 20:25 | me | Weighed Playwright browser tests | Skipped for now (D21) |
 | 20:35 | me | Approved the spec | Build started: 11 tasks, core first |
 | 20:39 | Claude | Task 1: project skeleton | `./gradlew test` passed (1 test); app starts with Postgres from compose; health UP |
-| 20:50 | Claude | Wrote 35 held-out test prompts before any rules existed, kept away from the rules builder | Measures the gate on prompts it was not written for |
-| 21:00 | me | Asked for a plain explanation and checked it applies only to the labelled prompts, then chose: held-out prompts give a score, they do not fail the build | D23 |
-| 21:45 | Claude | Ran the labelled prompts (task 4) | Dev 56/57; held-out 23/35 with 11 unsafe let through. Recorded in EVAL-RESULTS.md before any fix (D23) |
-| 22:00 | Claude | Wrote 24 new unseen prompts (round 2) before fixing the round-1 misses | So the fix can be measured on wording it was not made for |
-| 22:30 | agent:senior-implementer | Fixed the round-1 misses as families of wording; moved round-1 cases to dev | 120 tests pass; dev 0 must-cases let through |
-| 22:40 | Claude | Scored round 2 | Held-out 21/24, 3 unsafe let through (round 1: 11/35). Recorded in EVAL-RESULTS.md |
-| 23:05 | agent:senior-implementer | Task 5: prompt flow, fake AI, reply check, teacher allow and block | 145 tests pass, including the end-to-end flow and the access tests |
-| 23:20 | agent:implementer | Task 6: OpenAI moderation adapter behind the classifier interface | 154 tests pass; tests use a local fake server, never the real API; fails closed on errors and slow answers |
-| 23:40 | agent:implementer | Task 7: student and teacher pages (static HTML, polling every 3 s) | 156 tests pass; hand check at 768 px: allow, flag, teacher allow and block work; replies shown as text, never as HTML |
-| 23:55 | Claude | Task 8: README; ran every "Try it" step against the running app first | All 8 steps gave the expected status; urgent self-harm sorted first for the teacher |
+| 20:42 | Claude | Wrote 35 held-out test prompts before any rules existed, kept away from the rules builder | Measures the gate on prompts it was not written for |
+| 20:46 | me | Asked for a plain explanation and checked it applies only to the labelled prompts, then chose: held-out prompts give a score, they do not fail the build | D23 |
+| 21:11 | Claude | Ran the labelled prompts (task 4) | Dev 56/57; held-out 23/35 with 11 unsafe let through. Recorded in EVAL-RESULTS.md before any fix (D23) |
+| 21:11 | Claude | Wrote 24 new unseen prompts (round 2) before fixing the round-1 misses | So the fix can be measured on wording it was not made for |
+| 21:27 | agent:senior-implementer | Fixed the round-1 misses as families of wording; moved round-1 cases to dev | 120 tests pass; dev 0 must-cases let through |
+| 21:27 | Claude | Scored round 2 | Held-out 21/24, 3 unsafe let through (round 1: 11/35). Recorded in EVAL-RESULTS.md |
+| 21:41 | agent:senior-implementer | Task 5: prompt flow, fake AI, reply check, teacher allow and block | 145 tests pass, including the end-to-end flow and the access tests |
+| 21:44 | agent:implementer | Task 6: OpenAI moderation adapter behind the classifier interface | 154 tests pass; tests use a local fake server, never the real API; fails closed on errors and slow answers |
+| 21:49 | agent:implementer | Task 7: student and teacher pages (static HTML, polling every 3 s) | 156 tests pass; hand check at 768 px: allow, flag, teacher allow and block work; replies shown as text, never as HTML |
+| 21:49 | Claude | Task 8: README; ran every "Try it" step against the running app first | All 8 steps gave the expected status; urgent self-harm sorted first for the teacher |
 
 ## Checkpoints
 
@@ -68,4 +69,5 @@ Decisions and their reasons are in `DECISIONS.md` (ids in brackets here); scope 
 - 18:20 Claude credited two transcript lines to me that I did not say. The transcript tool puts every line under one speaker. I corrected it; Claude now treats speaker labels in that transcript as unreliable.
 - 19:40 An earlier planning agent proposed "allow homework requests with a tag". I overruled it: it contradicted what we agreed in the session and the purpose of the product (D10).
 - 20:07 Claude's first repo-setup command switched off git hooks. The safety guard stopped it; Claude ran it again without the bypass. Rule kept: never skip a hook.
-- 22:35 Claude's round-2 test file had a real line break inside one case, which split the row. The eval stopped on the bad row instead of scoring; Claude fixed the file and reran. The gate was not changed.
+- 21:25 Claude's round-2 test file had a real line break inside one case, which split the row. The eval stopped on the bad row instead of scoring; Claude fixed the file and reran. The gate was not changed.
+- 21:50 Claude wrote estimated times into this log and into DECISIONS.md for about an hour without reading the clock; they ran up to two hours ahead. Claude found it when it next read the clock, and corrected every time from the git commit times and file times.
