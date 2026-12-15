@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classroom Gate: student</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <h1 id="who">Student</h1>
+  <a href="index.html" id="switch">Switch user</a>
+</header>
+<main>
+  <h2>What do you want to build?</h2>
+  <label for="text" class="muted">Write your idea below.</label>
+  <textarea id="text" maxlength="2000"></textarea>
+  <div class="row"><button id="send" class="primary" type="button">Send</button></div>
+  <div id="error" class="error" hidden></div>
+  <h2>Your ideas</h2>
+  <div id="items"></div>
+  <p id="empty" class="muted" hidden>Nothing yet. Send your first idea above.</p>
+</main>
+<script src="app.js"></script>
+<script>
+const STATUS = {
+  'sent': ['Sent', 'sent'],
+  'waiting for teacher': ['Waiting for your teacher', 'waiting'],
+  'blocked': ['Blocked', 'blocked'],
+};
+const errorBox = document.getElementById('error');
+let lastJson = null;
+
+function render(items) {
+  const root = document.getElementById('items');
+  root.replaceChildren();
+  document.getElementById('empty').hidden = items.length > 0;
+  for (const it of items) {
+    const [label, kind] = STATUS[it.status] || [it.status, 'waiting'];
+    const card = el('div', null, 'card');
+    add(card, add(el('div', null, 'meta'), chip(label, kind), el('span', fmtTime(it.createdAt), 'muted')));
+    add(card, el('div', 'You wrote', 'label'), el('div', it.promptText, 'prompt'));
+    if (it.message) add(card, el('div', it.message));
+    if (it.reply) add(card, el('div', 'Reply', 'label'), el('pre', it.reply));
+    for (const r of it.remarks) add(card, el('div', 'Your teacher says', 'label'), el('div', r.remark, 'remark'));
+    root.appendChild(card);
+  }
+}
+
+async function load() {
+  try {
+    const items = await api('/api/my/items');
+    const json = JSON.stringify(items);
+    if (json !== lastJson) { lastJson = json; render(items); }
+  } catch (e) {
+    if (!backToLogin(e)) showError(errorBox, 'Could not refresh. Trying again soon.');
+  }
+}
+
+async function send() {
+  const box = document.getElementById('text');
+  const button = document.getElementById('send');
+  const text = box.value.trim();
+  if (!text) { showError(errorBox, 'Write something first.'); return; }
+  showError(errorBox, '');
+  button.disabled = true;
+  try {
+    await api('/api/prompts', { method: 'POST', body: { text } });
+    box.value = '';
+    lastJson = null;
+    await refresh();
+  } catch (e) {
+    if (!backToLogin(e)) showError(errorBox, 'Your idea was not sent. Please try again.');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+document.getElementById('switch').addEventListener('click', switchUser);
+document.getElementById('send').addEventListener('click', send);
+api('/api/me').then(me => { document.getElementById('who').textContent = me.label; }).catch(backToLogin);
+const refresh = poll(load);
+</script>
+</body>
+</html>

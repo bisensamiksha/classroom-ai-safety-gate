@@ -1,0 +1,75 @@
+// Shared helpers for the demo pages. No frameworks, no third-party scripts.
+
+/** Calls the API with JSON. Returns the parsed body (or null). Throws an Error with .status on a bad answer. */
+async function api(path, options) {
+  const opts = Object.assign({ credentials: 'same-origin', headers: {} }, options || {});
+  if (opts.body !== undefined && typeof opts.body !== 'string') {
+    opts.body = JSON.stringify(opts.body);
+    opts.headers['Content-Type'] = 'application/json';
+  }
+  const res = await fetch(path, opts);
+  if (!res.ok) {
+    const err = new Error('Request failed');
+    err.status = res.status;
+    throw err;
+  }
+  if (res.status === 204) return null;
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+/** Makes an element. The text is set as text, never as HTML. */
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+/** Appends children (skipping null) and returns the parent. */
+function add(parent, ...children) {
+  for (const c of children) if (c) parent.appendChild(c);
+  return parent;
+}
+
+function chip(text, kind) {
+  return el('span', text, 'chip ' + kind);
+}
+
+function showError(box, text) {
+  box.textContent = text || '';
+  box.hidden = !text;
+}
+
+/** Sends the user to the login page when the session is gone. Returns true when it did. */
+function backToLogin(err) {
+  if (err && err.status === 401) {
+    window.location.href = 'index.html';
+    return true;
+  }
+  return false;
+}
+
+async function switchUser(event) {
+  event.preventDefault();
+  try { await api('/api/session', { method: 'DELETE' }); } catch (e) { /* go back anyway */ }
+  window.location.href = 'index.html';
+}
+
+function fmtTime(iso) {
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** Runs fn now and then every 3 seconds, one run at a time. */
+function poll(fn) {
+  let busy = false;
+  const run = async () => {
+    if (busy) return;
+    busy = true;
+    try { await fn(); } finally { busy = false; }
+  };
+  run();
+  setInterval(run, 3000);
+  return run;
+}

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classroom Gate: teacher</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <h1><span id="who">Teacher</span> &middot; <span id="class"></span></h1>
+  <a href="index.html" id="switch">Switch user</a>
+</header>
+<main>
+  <div id="error" class="error" hidden></div>
+  <h2>Needs you</h2>
+  <div id="needs"></div>
+  <p id="needs-empty" class="muted" hidden>Nothing needs you right now.</p>
+  <h2>All activity</h2>
+  <div class="row">
+    <label for="filter">Show:</label>
+    <select id="filter"><option value="">All students</option></select>
+  </div>
+  <div id="all"></div>
+  <p id="all-empty" class="muted" hidden>No activity yet.</p>
+</main>
+<script src="app.js"></script>
+<script>
+const STATUS = {
+  SENT: ['Sent', 'sent'],
+  WAITING_FOR_TEACHER: ['Waiting for you', 'waiting'],
+  SENDING: ['Sending', 'waiting'],
+  BLOCKED: ['Blocked', 'blocked'],
+  REPLY_BLOCKED: ['Reply blocked', 'blocked'],
+};
+const errorBox = document.getElementById('error');
+const filter = document.getElementById('filter');
+let classId = null;
+let items = [];
+let lastJson = null;
+// Open remark boxes survive a refresh: itemId -> { text }.
+const remarkBoxes = new Map();
+
+function who(it) {
+  return it.studentNickname ? it.studentNickname + ' (' + it.studentUsername + ')' : it.studentUsername;
+}
+
+function needsYou(it) {
+  if (it.status === 'WAITING_FOR_TEACHER') return true;
+  // An urgent item stays here until the teacher has written a remark on it.
+  return it.prompt.urgent && it.remarks.length === 0 && (it.status === 'BLOCKED' || it.status === 'REPLY_BLOCKED');
+}
+
+async function act(it, what, remark) {
+  showError(errorBox, '');
+  try {
+    const body = remark ? { remark } : {};
+    await api('/api/items/' + it.id + '/' + what, { method: 'POST', body });
+    remarkBoxes.delete(it.id);
+  } catch (e) {
+    if (backToLogin(e)) return;
+    showError(errorBox, e.status === 409
+      ? 'Someone already handled this one. The list is updated.'
+      : (what === 'remarks' && e.status === 400 ? 'Write a remark first.' : 'That did not work. Please try again.'));
+  }
+  lastJson = null;
+  await refresh();
+}
+
+function remarkBox(it) {
+  const box = el('div', null, 'remark-box');
+  const label = el('label', 'Your remark (the student can read it)');
+  label.htmlFor = 'remark-' + it.id;
+  const ta = el('textarea');
+  ta.id = 'remark-' + it.id;
+  ta.value = remarkBoxes.get(it.id).text;
+  ta.addEventListener('input', () => { remarkBoxes.get(it.id).text = ta.value; });
+  const save = el('button', 'Save remark', 'primary');
+  save.type = 'button';
+  save.addEventListener('click', () => act(it, 'remarks', ta.value.trim()));
+  const cancel = el('button', 'Cancel');
+  cancel.type = 'button';
+  cancel.addEventListener('click', () => { remarkBoxes.delete(it.id); draw(); });
+  add(box, label, ta, add(el('div', null, 'row'), save, cancel));
+  return box;
+}
+
+function card(it, withButtons) {
+  const [label, kind] = STATUS[it.status] || [it.status, 'waiting'];
+  const c = el('div', null, it.prompt.urgent ? 'card urgent' : 'card');
+  const meta = el('div', null, 'meta');
+  if (it.prompt.urgent) meta.appendChild(chip('Urgent', 'urgent'));
+  add(meta, chip(label, kind), el('strong', who(it)), el('span', fmtTime(it.createdAt), 'muted'));
+  add(c, meta, el('div', it.promptText, 'prompt'));
+  add(c, el('div', 'Gate check', 'label'),
+    el('div', it.prompt.category + ': ' + it.prompt.reason));
+  if (it.tags.length) {
+    const tags = el('div', null, 'meta');
+    for (const t of it.tags) tags.appendChild(chip(t, 'tag'));
+    add(c, tags);
+  }
+  return c;
+}
+
+function detail(c, it) {
+  if (it.replyText) add(c, el('div', 'Reply', 'label'), el('pre', it.replyText));
+  if (it.reply && it.status !== 'SENT' && it.reply.outcome !== 'ALLOW') {
+    add(c, el('div', 'Reply check', 'label'),
+      el('div', (it.reply.category || '') + ': ' + (it.reply.reason || '')));
+  }
+  for (const r of it.remarks) add(c, el('div', 'Remark', 'label'), el('div', r.remark, 'remark'));
+}
+
+function needCard(it) {
+  const c = card(it);
+  detail(c, it);
+  const row = el('div', null, 'row');
+  if (it.status === 'WAITING_FOR_TEACHER') {
+    const allow = el('button', 'Allow', 'good');
+    const block = el('button', 'Block', 'bad');
+    allow.type = block.type = 'button';
+    allow.addEventListener('click', () => act(it, 'allow'));
+    block.addEventListener('click', () => act(it, 'block'));
+    add(row, allow, block);
+  }
+  const rem = el('button', 'Add remark');
+  rem.type = 'button';
+  rem.addEventListener('click', () => { remarkBoxes.set(it.id, { text: '' }); draw(); });
+  if (!remarkBoxes.has(it.id)) row.appendChild(rem);
+  c.appendChild(row);
+  if (remarkBoxes.has(it.id)) c.appendChild(remarkBox(it));
+  return c;
+}
+
+function allCard(it) {
+  const c = card(it);
+  detail(c, it);
+  return c;
+}
+
+function draw() {
+  const active = document.activeElement;
+  let pos = null;
+  if (active && active.tagName === 'TEXTAREA' && active.id.startsWith('remark-')) {
+    pos = [active.id, active.selectionStart, active.selectionEnd];
+  }
+  const needs = items.filter(needsYou);
+  const needsRoot = document.getElementById('needs');
+  needsRoot.replaceChildren(...needs.map(needCard));
+  document.getElementById('needs-empty').hidden = needs.length > 0;
+
+  const chosen = filter.value;
+  const shown = items.filter(it => !chosen || it.studentId === chosen);
+  document.getElementById('all').replaceChildren(...shown.map(allCard));
+  document.getElementById('all-empty').hidden = shown.length > 0;
+
+  if (pos) {
+    const ta = document.getElementById(pos[0]);
+    if (ta) { ta.focus(); ta.setSelectionRange(pos[1], pos[2]); }
+  }
+}
+
+function fillFilter() {
+  const keep = filter.value;
+  const seen = new Map();
+  for (const it of items) seen.set(it.studentId, who(it));
+  filter.replaceChildren(el('option', 'All students'));
+  filter.firstChild.value = '';
+  for (const [id, name] of seen) {
+    const o = el('option', name);
+    o.value = id;
+    filter.appendChild(o);
+  }
+  filter.value = seen.has(keep) ? keep : '';
+}
+
+async function load() {
+  try {
+    const data = await api('/api/classes/' + classId + '/items');
+    showError(errorBox, '');
+    const json = JSON.stringify(data);
+    if (json === lastJson) return;
+    lastJson = json;
+    items = data;
+    fillFilter();
+    draw();
+  } catch (e) {
+    if (!backToLogin(e)) showError(errorBox, 'Could not refresh. Trying again soon.');
+  }
+}
+
+let refresh = () => {};
+async function start() {
+  try {
+    const me = await api('/api/me');
+    document.getElementById('who').textContent = me.label;
+    const cls = (me.classes || [])[0];
+    if (!cls) { showError(errorBox, 'You have no class yet.'); return; }
+    classId = cls.id;
+    document.getElementById('class').textContent = cls.name;
+    refresh = poll(load);
+  } catch (e) {
+    if (!backToLogin(e)) showError(errorBox, 'Could not load the page. Please reload.');
+  }
+}
+
+document.getElementById('switch').addEventListener('click', switchUser);
+filter.addEventListener('change', draw);
+start();
+</script>
+</body>
+</html>

@@ -27,6 +27,8 @@ data class LoginUser(val id: UUID, val username: String, val role: Role, val lab
 
 data class LoginRequest(@field:NotNull val userId: UUID?)
 
+data class ClassInfo(val id: UUID, val name: String)
+
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class Me(
 	val id: UUID,
@@ -37,6 +39,8 @@ data class Me(
 	val classId: UUID? = null,
 	/** Set for a teacher. */
 	val classIds: List<UUID>? = null,
+	/** Set for a teacher: the same classes as [classIds], with names for the page header. */
+	val classes: List<ClassInfo>? = null,
 )
 
 /** Fake login (D6): pick a seed user. The server still checks access on every call. */
@@ -84,9 +88,11 @@ class SessionController(
 	fun me(user: CurrentUser): Me = when (user.role) {
 		Role.TEACHER -> {
 			val teacher = teachers.findByIdOrNull(user.id) ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED)
+			val owned = classes.findAllByTeacherIdOrderByName(teacher.id)
 			Me(
 				teacher.id, teacher.username, Role.TEACHER, teacher.label(),
-				classIds = classes.findAllByTeacherIdOrderByName(teacher.id).map { it.id },
+				classIds = owned.map { it.id },
+				classes = owned.map { ClassInfo(it.id, it.name) },
 			)
 		}
 		Role.STUDENT -> {
