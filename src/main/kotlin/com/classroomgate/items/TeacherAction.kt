@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import java.time.Instant
 import java.util.UUID
 
-enum class ActionType { ALLOW, BLOCK, REMARK }
+enum class ActionType { ALLOW, BLOCK, REMARK, PAUSE, UNPAUSE, AI_OFF, AI_ON }
 
 /** One teacher action on an item: who, what, when. */
 @Entity
@@ -19,8 +19,9 @@ class TeacherAction(
 	@Id
 	val id: UUID,
 
-	@Column(name = "item_id", nullable = false)
-	val itemId: UUID,
+	/** Null for the student and class controls (`PAUSE`, `UNPAUSE`, `AI_OFF`, `AI_ON`). */
+	@Column(name = "item_id")
+	val itemId: UUID?,
 
 	@Column(name = "teacher_id", nullable = false)
 	val teacherId: UUID,
@@ -31,6 +32,12 @@ class TeacherAction(
 
 	@Column(name = "created_at", nullable = false)
 	val createdAt: Instant,
+
+	@Column(name = "student_id")
+	val studentId: UUID? = null,
+
+	@Column(name = "class_id")
+	val classId: UUID? = null,
 )
 
 interface TeacherActionRepository : JpaRepository<TeacherAction, UUID>

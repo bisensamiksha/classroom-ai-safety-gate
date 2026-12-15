@@ -27,7 +27,7 @@ data class LoginUser(val id: UUID, val username: String, val role: Role, val lab
 
 data class LoginRequest(@field:NotNull val userId: UUID?)
 
-data class ClassInfo(val id: UUID, val name: String)
+data class ClassInfo(val id: UUID, val name: String, val aiEnabled: Boolean, val aiOffReason: String?)
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class Me(
@@ -41,6 +41,10 @@ data class Me(
 	val classIds: List<UUID>? = null,
 	/** Set for a teacher: the same classes as [classIds], with names for the page header. */
 	val classes: List<ClassInfo>? = null,
+	/** Set for a student: the teacher has paused this student's AI. */
+	val aiPaused: Boolean? = null,
+	/** Set for a student: false when the teacher has switched off AI for the class. */
+	val classAiEnabled: Boolean? = null,
 )
 
 /** Fake login (D6): pick a seed user. The server still checks access on every call. */
@@ -92,12 +96,16 @@ class SessionController(
 			Me(
 				teacher.id, teacher.username, Role.TEACHER, teacher.label(),
 				classIds = owned.map { it.id },
-				classes = owned.map { ClassInfo(it.id, it.name) },
+				classes = owned.map { ClassInfo(it.id, it.name, it.aiEnabled, it.aiOffReason) },
 			)
 		}
 		Role.STUDENT -> {
 			val student = students.findByIdOrNull(user.id) ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED)
-			Me(student.id, student.username, Role.STUDENT, student.label(), classId = student.classId)
+			val studentClass = classes.findByIdOrNull(student.classId)
+			Me(
+				student.id, student.username, Role.STUDENT, student.label(), classId = student.classId,
+				aiPaused = student.aiPaused, classAiEnabled = studentClass?.aiEnabled ?: true,
+			)
 		}
 	}
 

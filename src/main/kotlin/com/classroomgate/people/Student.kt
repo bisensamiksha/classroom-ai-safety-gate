@@ -26,6 +26,10 @@ class Student(
 
 	@Column(name = "class_id", nullable = false)
 	val classId: UUID,
+
+	/** Set by the teacher: this student's prompts are blocked without the gate or the AI. */
+	@Column(name = "ai_paused", nullable = false)
+	var aiPaused: Boolean = false,
 )
 
 interface StudentRepository : JpaRepository<Student, UUID> {

@@ -295,3 +295,11 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Why: OpenAI scores are on a different scale from the stub's keyword scores; low thresholds where a miss costs most.
 - Would change if: a run with a key shows too many flags on the must-allow cases.
 - Status: ruling (Claude). The category names were written from memory: confirm them on the first run with a key.
+
+## safety-gate-D13 - Teacher controls: pause one student, switch off AI for the class
+
+- When: 21:55, take-home (tasks 9 and 10)
+- Chose: a paused student's prompt, or any prompt while the class AI is off, is stored as blocked with a calm message. It never reaches the gate or the AI. Switching off the class needs a reason (at most 500 characters), which is never logged. The class switch is checked before the pause.
+- Why: the teacher can stop a problem at once, for one student or for the whole class (Q22, Q42). Blocking before the gate means no cost and no outside call while AI is off.
+- Known gap: items blocked during a pause stay blocked after the teacher resumes AI; the student sends them again.
+- Status: ruling (Claude), on Samiksha's decision D11 (extras after the core)

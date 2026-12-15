@@ -57,6 +57,7 @@ Times: session times come from the recording; take-home times from 20:37 on come
 | 21:44 | agent:implementer | Task 6: OpenAI moderation adapter behind the classifier interface | 154 tests pass; tests use a local fake server, never the real API; fails closed on errors and slow answers |
 | 21:49 | agent:implementer | Task 7: student and teacher pages (static HTML, polling every 3 s) | 156 tests pass; hand check at 768 px: allow, flag, teacher allow and block work; replies shown as text, never as HTML |
 | 21:49 | Claude | Task 8: README; ran every "Try it" step against the running app first | All 8 steps gave the expected status; urgent self-harm sorted first for the teacher |
+| 21:55 | agent:implementer | Tasks 9 and 10: pause one student, switch off AI for the class with a reason | 163 tests pass; a paused prompt never reaches the AI (a counting test double shows 0 calls) |
 
 ## Checkpoints
 

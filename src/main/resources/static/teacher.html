@@ -13,6 +13,23 @@
 </header>
 <main>
   <div id="error" class="error" hidden></div>
+  <h2>AI controls</h2>
+  <div id="class-control">
+    <div id="class-status" class="note" role="status" hidden></div>
+    <div class="row">
+      <button id="class-off" class="bad" type="button">Switch off AI for the class</button>
+      <button id="class-on" class="good" type="button" hidden>Switch AI back on</button>
+    </div>
+    <div id="off-box" class="remark-box" hidden>
+      <label for="off-reason">Why are you switching off AI? (required, only for urgent cases)</label>
+      <textarea id="off-reason" maxlength="500"></textarea>
+      <div class="row">
+        <button id="off-confirm" class="bad" type="button">Switch off AI</button>
+        <button id="off-cancel" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <div id="students"></div>
   <h2>Needs you</h2>
   <div id="needs"></div>
   <p id="needs-empty" class="muted" hidden>Nothing needs you right now.</p>
@@ -38,6 +55,7 @@ const filter = document.getElementById('filter');
 let classId = null;
 let items = [];
 let lastJson = null;
+let lastControlsJson = null;
 // Open remark boxes survive a refresh: itemId -> { text }.
 const remarkBoxes = new Map();
 
@@ -174,7 +192,58 @@ function fillFilter() {
   filter.value = seen.has(keep) ? keep : '';
 }
 
+async function control(path, body) {
+  showError(errorBox, '');
+  try {
+    await api(path, { method: 'POST', body: body || {} });
+  } catch (e) {
+    if (backToLogin(e)) return;
+    showError(errorBox, e.status === 400 ? 'Write a reason first.' : 'That did not work. Please try again.');
+    return;
+  }
+  document.getElementById('off-box').hidden = true;
+  document.getElementById('off-reason').value = '';
+  lastControlsJson = null;
+  await loadControls();
+}
+
+function drawControls(cls, list) {
+  const status = document.getElementById('class-status');
+  status.textContent = cls.aiEnabled ? '' : 'AI is off for the class. Reason: ' + (cls.aiOffReason || '');
+  status.hidden = cls.aiEnabled;
+  document.getElementById('class-off').hidden = !cls.aiEnabled;
+  document.getElementById('class-on').hidden = cls.aiEnabled;
+  if (!cls.aiEnabled) document.getElementById('off-box').hidden = true;
+  const root = document.getElementById('students');
+  root.replaceChildren();
+  for (const s of list) {
+    const row = el('div', null, 'row');
+    const name = s.nickname ? s.nickname + ' (' + s.username + ')' : s.username;
+    const btn = el('button', s.aiPaused ? 'Resume AI' : 'Pause AI', s.aiPaused ? 'good' : '');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', (s.aiPaused ? 'Resume AI for ' : 'Pause AI for ') + name);
+    btn.addEventListener('click', () => control('/api/students/' + s.id + (s.aiPaused ? '/unpause' : '/pause')));
+    add(row, el('strong', name), s.aiPaused ? chip('AI paused', 'blocked') : null, btn);
+    root.appendChild(row);
+  }
+}
+
+async function loadControls() {
+  try {
+    const me = await api('/api/me');
+    const cls = (me.classes || []).find(c => c.id === classId);
+    const list = await api('/api/classes/' + classId + '/students');
+    const json = JSON.stringify([cls, list]);
+    if (json === lastControlsJson || !cls) return;
+    lastControlsJson = json;
+    drawControls(cls, list);
+  } catch (e) {
+    if (!backToLogin(e)) showError(errorBox, 'Could not refresh. Trying again soon.');
+  }
+}
+
 async function load() {
+  await loadControls();
   try {
     const data = await api('/api/classes/' + classId + '/items');
     showError(errorBox, '');
@@ -206,6 +275,17 @@ async function start() {
 
 document.getElementById('switch').addEventListener('click', switchUser);
 filter.addEventListener('change', draw);
+document.getElementById('class-off').addEventListener('click', () => {
+  document.getElementById('off-box').hidden = false;
+  document.getElementById('off-reason').focus();
+});
+document.getElementById('off-cancel').addEventListener('click', () => { document.getElementById('off-box').hidden = true; });
+document.getElementById('off-confirm').addEventListener('click', () => {
+  const reason = document.getElementById('off-reason').value.trim();
+  if (!reason) { showError(errorBox, 'Write a reason first.'); return; }
+  control('/api/classes/' + classId + '/ai-off', { reason });
+});
+document.getElementById('class-on').addEventListener('click', () => control('/api/classes/' + classId + '/ai-on'));
 start();
 </script>
 </body>

@@ -11,6 +11,7 @@ import com.classroomgate.gate.Layer
 import com.classroomgate.gate.Outcome
 import com.classroomgate.gate.Policy
 import com.classroomgate.gate.SafetyGate
+import com.classroomgate.gate.Severity
 import com.classroomgate.people.SchoolClassRepository
 import com.classroomgate.people.StudentRepository
 import com.classroomgate.people.TeacherRepository
@@ -46,8 +47,11 @@ class PromptService(
 	/** A student's prompt. The caller has checked the role and that [text] is not blank. */
 	fun submit(studentId: UUID, httpSessionId: String, text: String): PromptItem {
 		val student = students.findByIdOrNull(studentId) ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED)
-		val names = knownNames(student.classId)
+		val schoolClass = classes.findByIdOrNull(student.classId) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
 		val session = sessionKey(httpSessionId)
+		// Teacher controls come first: no gate check and no AI call (a blocked prompt is not counted by the limits).
+		controlBlock(schoolClass.aiEnabled, student.aiPaused)?.let { return blockedByTeacher(student.id, student.classId, session, text, it) }
+		val names = knownNames(student.classId)
 		val verdict = gate.check(GateInput(Kind.PROMPT, text, student.id, session, names))
 		val status = when (verdict.outcome) {
 			Outcome.ALLOW -> ItemStatus.SENDING
@@ -82,9 +86,37 @@ class PromptService(
 		return if (status == ItemStatus.SENDING) deliver(item, names) else item
 	}
 
+	private fun controlBlock(classAiEnabled: Boolean, studentPaused: Boolean): ControlBlock? = when {
+		!classAiEnabled -> ControlBlock.CLASS_OFF
+		studentPaused -> ControlBlock.PAUSED
+		else -> null
+	}
+
+	private enum class ControlBlock(val reason: String, val message: String) {
+		CLASS_OFF("AI off for the class", CLASS_OFF_MESSAGE),
+		PAUSED("paused by teacher", PAUSED_MESSAGE),
+	}
+
+	private fun blockedByTeacher(studentId: UUID, classId: UUID, session: String, text: String, control: ControlBlock): PromptItem {
+		val now = ItemStore.now()
+		val item = store.save(
+			PromptItem(
+				id = UUID.randomUUID(), studentId = studentId, classId = classId, sessionId = session, promptText = text,
+				status = ItemStatus.BLOCKED, outcome = Outcome.BLOCK, severity = Severity.NONE, urgent = false,
+				category = Category.TEACHER_CONTROL, layer = Layer.TEACHER, teacherReason = control.reason,
+				studentMessage = control.message, tags = "", createdAt = now, updatedAt = now,
+			),
+		)
+		log.info("prompt blocked by teacher control itemId={} studentId={} classId={} control={}", item.id, studentId, classId, control)
+		return item
+	}
+
 	/** The teacher allows a flagged prompt: it goes to the AI, and the reply is checked (D4). */
 	fun allow(user: CurrentUser, itemId: UUID, remark: String?): PromptItem {
 		val item = ownedItem(user, itemId)
+		val schoolClass = classes.findByIdOrNull(item.classId)
+		val paused = students.findByIdOrNull(item.studentId)?.aiPaused ?: false
+		if (controlBlock(schoolClass?.aiEnabled ?: true, paused) != null) conflict(item, ActionType.ALLOW)
 		val moved = store.teacherMove(
 			item.id, user.id, ActionType.ALLOW, setOf(ItemStatus.WAITING_FOR_TEACHER), ItemStatus.SENDING, null, remark.orNullIfBlank(),
 		)
@@ -189,6 +221,10 @@ class PromptService(
 		const val REPLY_BLOCKED_MESSAGE = "The answer was not safe to show, so it was stopped. Your teacher can see it."
 
 		/** What the student sees when the teacher blocks an item. */
+		const val PAUSED_MESSAGE = "Your teacher has paused AI for you for now."
+
+		const val CLASS_OFF_MESSAGE = "Your teacher has switched off AI for the class for now."
+
 		const val TEACHER_BLOCKED_MESSAGE = "Your teacher stopped this one. Please ask in a different way."
 
 		/**

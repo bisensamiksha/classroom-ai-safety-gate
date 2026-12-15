@@ -21,6 +21,14 @@ class SchoolClass(
 
 	@Column(name = "teacher_id", nullable = false)
 	val teacherId: UUID,
+
+	/** Set by the teacher: while false, every prompt in the class is blocked without the gate or the AI. */
+	@Column(name = "ai_enabled", nullable = false)
+	var aiEnabled: Boolean = true,
+
+	/** Teacher-written text: never log it. Null while AI is on. */
+	@Column(name = "ai_off_reason")
+	var aiOffReason: String? = null,
 )
 
 interface SchoolClassRepository : JpaRepository<SchoolClass, UUID> {
