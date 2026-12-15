@@ -51,3 +51,19 @@ kotlin {
 tasks.withType<Test> {
 	useJUnitPlatform()
 }
+
+tasks.register<Test>("eval") {
+	description = "Runs the labelled safety-gate cases and prints the score per category."
+	group = "verification"
+	testClassesDirs = sourceSets["test"].output.classesDirs
+	classpath = sourceSets["test"].runtimeClasspath
+	useJUnitPlatform()
+	filter { includeTestsMatching("com.classroomgate.eval.EvalTest") }
+	outputs.upToDateWhen { false }
+	environment("CLASSIFIER", System.getenv("CLASSIFIER") ?: "stub")
+	System.getenv("OPENAI_API_KEY")?.let { environment("OPENAI_API_KEY", it) }
+	testLogging {
+		showStandardStreams = true
+		events("failed")
+	}
+}

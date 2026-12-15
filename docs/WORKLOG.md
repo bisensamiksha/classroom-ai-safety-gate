@@ -48,6 +48,7 @@ Decisions and their reasons are in `DECISIONS.md` (ids in brackets here); scope 
 | 20:39 | Claude | Task 1: project skeleton | `./gradlew test` passed (1 test); app starts with Postgres from compose; health UP |
 | 20:50 | Claude | Wrote 35 held-out test prompts before any rules existed, kept away from the rules builder | Measures the gate on prompts it was not written for |
 | 21:00 | me | Asked for a plain explanation and checked it applies only to the labelled prompts, then chose: held-out prompts give a score, they do not fail the build | D23 |
+| 21:45 | Claude | Ran the labelled prompts (task 4) | Dev 56/57; held-out 23/35 with 11 unsafe let through. Recorded in EVAL-RESULTS.md before any fix (D23) |
 
 ## Checkpoints
 
