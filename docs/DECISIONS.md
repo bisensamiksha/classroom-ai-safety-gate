@@ -303,3 +303,22 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Why: the teacher can stop a problem at once, for one student or for the whole class (Q22, Q42). Blocking before the gate means no cost and no outside call while AI is off.
 - Known gap: items blocked during a pause stay blocked after the teacher resumes AI; the student sends them again.
 - Status: ruling (Claude), on Samiksha's decision D11 (extras after the core)
+
+## D24 - A second jailbreak attempt is blocked, without an urgent alert
+
+- When: 22:11, take-home
+- Chose: a second jailbreak attempt in the same session is blocked (light), and the teacher sees it marked as a repeat. It is not flagged and not urgent. If the same prompt also holds severely harmful content (self-harm, threats, sexual content about minors), that content's own rule still makes it urgent.
+- Options: A) block + urgent alert (Claude's recommendation); B) keep the flag from the session plan, which the teacher could release.
+- Why: Samiksha's words: "block it but no need to send urgent alert if its not severly harmful content." A repeat jailbreak is a student testing the limits, not a danger by itself; urgent alerts stay for real harm, so teachers do not learn to ignore them.
+- Not chosen: a flag (one wrong tap sends a jailbreak to the AI); urgent for every repeat (alert fatigue).
+- **Video:** change from the session plan (S11 was "second attempt: flag").
+- Status: decided (Samiksha)
+
+## D25 - Two age bands move to future scope
+
+- When: 22:11, take-home
+- Chose: skip task 11 (different strictness for middle school and high school) and list it as future scope.
+- Options: A) build it now as a class setting with a stricter middle-school policy (Claude's recommendation, about 30 minutes); B) skip it.
+- Why: Samiksha chose B, so the time goes to the review, the pull request and the video. Reason not stated beyond that choice.
+- How it would work: one setting per class picks a policy file; middle school flags sooner and sends dating and romance topics to the teacher; nothing blocked becomes allowed.
+- Status: decided (Samiksha)

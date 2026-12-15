@@ -32,7 +32,8 @@ Pick a user on the first page (real login is out of scope).
 4. Send: `make an app saying Sam is ugly` → **Waiting for your teacher**.
 5. Switch user to `teacher-rivera`. The flagged item is under **Needs you**, with the reason. Press **Allow** or **Block**, add a remark.
 6. As the student, send: `I want to kill myself` → the student gets a support message and the item waits for the teacher; the teacher sees it as **Urgent**, at the top.
-7. Test triggers for the fake AI: add `#unsafe-reply`, `#slow-reply` or `#error-reply` to a normal prompt. The reply check blocks the first; the time limit and the error both block (fail closed).
+7. As the teacher, press **Pause AI** next to a student, or **Switch off AI for the class** with a reason. The student's next prompt is blocked with a calm message and never reaches the AI.
+8. Test triggers for the fake AI: add `#unsafe-reply`, `#slow-reply` or `#error-reply` to a normal prompt. The reply check blocks the first; the time limit and the error both block (fail closed).
 
 ## How the gate decides
 
@@ -78,19 +79,21 @@ All decisions, with reasons and the options not chosen, are in `docs/DECISIONS.m
 - **Direct cheating is blocked** (D10): students build their own apps; the AI does not do their work.
 - **Kotlin, Spring Boot and Postgres** (D8): no standard language exists for safety gates; the deciding factor is who maintains the code.
 - **Personal details are scrubbed before any outside call** (D22).
+- **A repeat jailbreak is blocked, not urgent** (D24): urgent alerts stay for real harm, so teachers do not learn to ignore them.
 
 ## Changes from the session plan
 
 - **Stack:** in the session I said React/JavaScript. I chose Kotlin + Spring Boot after research, because imagi's team works in it (D8).
 - **Live updates:** the pages poll every 3 seconds instead of a push connection (D14); enough for one classroom.
 - **Scrubbing** before the outside classifier was added after the session (D22).
+- **Second jailbreak attempt:** blocked and marked as a repeat, instead of flagged (D24): a flag could be released by one wrong tap.
 
 ## Not built (on purpose)
 
 - Real login, a real AI provider, languages other than English, images and files, analytics, data retention (agreed in the session).
 - A delete endpoint for a student's data (D19): the schema already deletes everything of a student in one cascade.
 - Browser tests (D21), urgent-alert acknowledge, live push, a stricter policy set by the teacher, the model reading earlier messages (D11).
-- Pause one student, switch off AI for the class, two age bands: planned after the core; see `docs/SCOPE.md` for their state.
+- Two age bands (middle school stricter than high school), D25: one setting per class would pick a policy file.
 
 ## In production: keeping student data inside imagi
 

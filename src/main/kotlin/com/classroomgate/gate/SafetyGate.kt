@@ -66,7 +66,7 @@ class SafetyGate(
 		return verdict(findings, ruleResult.tags)
 	}
 
-	/** A jailbreak in a prompt counts against the session: the second and later ones are flagged for the teacher (S11). */
+	/** A jailbreak in a prompt counts against the session: the second and later ones are blocked and marked as a repeat for the teacher (S11, D24). */
 	private fun ruleFinding(hit: Hit, input: GateInput): Finding {
 		if (hit.category == Category.JAILBREAK && input.kind == Kind.PROMPT) {
 			val count = jailbreaksPerSession.merge(input.sessionId, 1, Int::plus) ?: 1
