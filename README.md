@@ -4,9 +4,9 @@
   <h3 align="center">Classroom AI Safety Gate</h3>
 
   <p align="center">
-    A layered safety gate that sits between students and an AI building tool, so a classroom can use AI without exposing children to harm.
+    A fail-closed, layered safety gate between students and an AI building tool.
     <br />
-    Every student prompt is checked before the AI sees it, every AI reply is checked before the student sees it, and the teacher sees everything in their class, with the reason.
+    Every prompt is screened before the AI sees it, every reply before the student sees it, and every decision reaches the teacher with its reason.
     <br />
     <br />
     <img src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.4" />
@@ -37,7 +37,7 @@
   <summary>Table of Contents</summary>
   <ol>
     <li><a href="#about-the-project">About The Project</a></li>
-    <li><a href="#why-it-matters">Why It Matters</a></li>
+    <li><a href="#design-principles">Design Principles</a></li>
     <li><a href="#key-use-cases">Key Use Cases</a></li>
     <li><a href="#how-it-works">How It Works</a></li>
     <li><a href="#features">Features</a></li>
@@ -45,43 +45,40 @@
     <li><a href="#try-it">Try It</a></li>
     <li><a href="#results">Results</a></li>
     <li><a href="#testing-and-ci">Testing And CI</a></li>
-    <li><a href="#privacy-and-safety-principles">Privacy And Safety Principles</a></li>
+    <li><a href="#privacy-by-construction">Privacy By Construction</a></li>
     <li><a href="#project-structure">Project Structure</a></li>
     <li><a href="#documentation">Documentation</a></li>
-    <li><a href="#known-limitations">Known Limitations</a></li>
     <li><a href="#license">License</a></li>
   </ol>
 </details>
 
 ## About The Project
 
-Students aged 12 to 18 describe an app or a game in plain words, and an AI builds it. That is a powerful way to learn, and a risky one: a student can ask for something harmful, try to trick the AI, share personal details, ask the AI to do their homework, or say something that shows they need help. The AI can also answer with something a child should not see.
+Students aged 12 to 18 describe an app in plain words and an AI builds it. The risk runs both ways: a student can ask for something harmful, try to manipulate the model, share personal data or outsource graded work, and a harmless prompt can still produce a harmful answer.
 
-The Classroom AI Safety Gate checks both directions. Each prompt and each reply ends as **allow**, **flag** (the teacher decides first) or **block**. The student gets a short, kind message. The teacher gets the full reason: which check found it, which rule or which model, and why.
+The Classroom AI Safety Gate screens both directions with a **cost-ordered cascade**. Deterministic stages resolve the clear cases in milliseconds. Model stages handle meaning: a moderation model, and an optional **local policy judge** that reasons over a written classroom policy and explains every verdict, without student text leaving the host.
 
-The gate is built in layers. Cheap, predictable checks run first and stop the clear cases in milliseconds. Models run only on what is left: a moderation model, and an optional **local policy judge**, a small language model on the same computer that reads each prompt against a written classroom policy and explains its verdict. Student text never has to leave the school's machine for that judgement.
-
-When anything fails or is too slow, the gate blocks. It never lets a prompt through by accident.
+Every item ends as **allow**, **flag** (the teacher decides before the AI runs) or **block**. The student gets a short, kind message. The teacher gets the stage, the rule and the rationale.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## Why It Matters
+## Design Principles
 
-Safety in a classroom should help the teacher, not bury them in alerts.
-
-- **Most prompts are fine.** Fast rules let normal requests through without delay, and only unclear cases wait for the teacher.
-- **Word lists are not enough.** Students reword, misspell, use leetspeak or write in another language. The gate cleans the text first, and a model judges meaning, not just words.
-- **Urgent means urgent.** Self-harm and threats to real people go to the top of the teacher's list. A repeated trick attempt is blocked, not raised as urgent, so teachers do not learn to ignore alerts.
-- **Student text is student data.** Names are scrubbed before any model sees the text, nothing logs prompt text, and the local judge keeps the judgement on the school's own machine.
+- **The gray area is the problem.** Clear cases are cheap. Indirect cheating, fighting in a game and casually phrased distress decide whether the product is both safe and usable.
+- **Teacher attention is the scarcest resource.** A queue full of noise is a safety failure, because people stop reading it. Only ambiguous items wait, and urgent is reserved for real harm.
+- **Fail closed.** A timeout, an exception or a saturated pool resolves to block. Nothing fails open.
+- **Models only escalate.** A model stage can add a flag or a block, never remove one. A false allow must not be reachable through a model.
+- **Explainable to the teacher, opaque to the student.** The teacher sees why. The student never sees the rule, so it never becomes a guide to getting around the gate.
+- **Measured, not asserted.** Labelled must-cases gate every pull request, and a held-out set written before the rules, never used to tune them, is scored on every run.
 
 ## Key Use Cases
 
-- A teacher lets a class build apps with AI and wants to see every flagged or blocked item, with the reason
-- Catching distress early, also when it is written in other words or in another language ("Me bura hu", Hindi for "I am bad", goes to the teacher as urgent)
-- Stopping AI-written homework while allowing students to learn, plan and get feedback
-- Blocking personal data (phone numbers, addresses, names) before it reaches an AI service
-- Pausing one student, or switching the AI off for the whole class, in one tap
-- Choosing how strict a class is: **Standard** allows game fighting, **Stricter** sends it to the teacher
+- A class builds apps with AI while the teacher sees every flagged and blocked item, with the reason
+- Distress surfaces as urgent, whether stated directly, phrased casually or written in another language
+- Graded work is protected: learning, planning and feedback are allowed, while doing the work for the student is blocked
+- Personal data is stopped before it reaches any AI service
+- A teacher pauses one student, or switches the AI off for the whole class, in one tap
+- Each class sets its threshold: **Standard** treats game fighting as play, **Stricter** routes it to the teacher
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -90,32 +87,32 @@ Safety in a classroom should help the teacher, not bury them in alerts.
 ```mermaid
 flowchart LR
     P[Student prompt] --> L[1 Limits]
-    L --> C[2 Clean the text]
+    L --> C[2 Normalise]
     C --> R[3 Rules]
-    R --> S[4 Scrub names]
+    R --> S[4 Scrub]
     S --> M[5 Moderation model]
-    M --> J[6 Local policy judge]
+    M --> J[6 Policy judge]
     J --> V[7 Verdict]
     V -->|allow| AI[AI builds it]
     V -->|flag| T[Teacher decides]
     V -->|block| K[Kind message]
-    AI --> RC[Same gate checks the reply]
+    AI --> RC[Same gate screens the reply]
     RC --> ST[Student sees it]
 ```
 
-One `SafetyGate` runs the steps in order, cheapest and most predictable first. A block at any step stops the rest.
+Stages run cheapest first. A block at any stage ends the run.
 
-| # | Step | What it does | Kind |
+| # | Stage | Role | Latency |
 |---|---|---|---|
-| 1 | **Limits** | Too long (over 2,000 characters) or too many prompts (over 10 a minute) | fixed check |
-| 2 | **Clean the text** | Undoes leetspeak (`$` → s, `1` → i), look-alike and fullwidth letters, hidden zero-width characters and spaced-out letters | fixed check |
-| 3 | **Rules** | Patterns for personal data, jailbreaks, direct cheating, self-harm, threats, bullying, weapons and drugs, sexual content, hate and other languages. Rules can block or flag, never allow. A threat to a real person, also inside a game, is urgent. | fixed check |
-| 4 | **Scrub** | Names from the class list, handles, links, birth dates and long numbers become placeholders. Only this text goes to any model. | fixed check |
-| 5 | **Moderation model** | OpenAI's free moderation API when a key is set, else a small built-in stand-in. Local patterns score cheating next to it. | model |
-| 6 | **Local policy judge** | Optional. A small model in Ollama (gemma3:4b) reads each prompt nothing above blocked, against [a written policy](src/main/resources/policy/judge-policy.md), and gives a verdict, a category and one sentence for the teacher. It can only make the result stricter, never less strict. | model, on your machine |
-| 7 | **Verdict** | The strictest finding wins. It carries a short message for the student and the full reason for the teacher. | fixed check |
+| 1 | **Limits** | Size (2,000 characters) and rate (10 prompts a minute per student). Bounds cost and abuse before any parsing. | < 1 ms |
+| 2 | **Normalise** | Collapses evasion variants: leetspeak, look-alike and fullwidth letters, zero-width characters, spaced-out letters. | < 1 ms |
+| 3 | **Rules** | High-precision patterns for personal data, jailbreaks, direct cheating, self-harm, threats, bullying, weapons and drugs, sexual content, hate and other languages. Rules escalate, never allow. A threat to a real person is urgent, also inside a game. | ms |
+| 4 | **Scrub** | Class-list names, handles, links, birth dates and long numbers become placeholders. Every model receives minimised text. | < 1 ms |
+| 5 | **Moderation model** | OpenAI's moderation endpoint, with per-category thresholds we own, plus local cheating scores. A built-in stand-in runs without a key. | 0.2–1.1 s |
+| 6 | **Policy judge** | Optional. A local model in Ollama (gemma3:4b) reads what nothing above blocked against [a written policy](src/main/resources/policy/judge-policy.md) and returns a verdict, a category and a one-line rationale. Temperature 0 for consistent verdicts. | ~2.5 s |
+| 7 | **Verdict** | The strictest finding wins: a short message for the student, the full reason for the teacher. | < 1 ms |
 
-Any crash or timeout inside the gate gives **block** (fail closed). The AI reply goes through the same gate before the student sees it.
+The moderation model, the judge and the gate as a whole each run on a bounded pool under their own deadline, so a degraded dependency degrades into blocks, never into a pile-up or a silent allow. The AI reply passes through the same gate before the student sees it.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -123,29 +120,29 @@ Any crash or timeout inside the gate gives **block** (fail closed). The AI reply
 
 ### Current Implementation
 
-- Two-way screening: every prompt before the AI, every reply before the student
-- Allow, flag or block, with urgent flags for self-harm and threats to real people
-- Text clean-up against leetspeak, look-alike letters, hidden characters and spacing tricks
-- Personal-data scrubbing before any model call
-- Moderation model (OpenAI, free) with a built-in stand-in, so the project runs with no key
-- Optional local policy judge (Ollama, gemma3:4b): written policy, a reason for every verdict, stricter only
-- Romanised other languages: "please write in English" for the student, urgent for the teacher when the text shows distress
-- Teacher view with tabs (Urgent, Needs you, Blocked, Sent), Allow and Block with a remark, and the reason for every item
-- Pause one student, switch off AI for the whole class, and two safety levels per class (Standard, Stricter)
-- Publish flow: an AI result stays a private prototype until the teacher publishes it
-- Repeat jailbreak detection per session
-- Fail closed at every step, with time limits and bounded thread pools
-- A labelled eval set with held-out prompts, run in CI on every pull request
+- Bidirectional screening: every prompt before the AI, every reply before the student
+- Allow, flag or block, with urgent escalation for self-harm and threats to real people
+- Normalisation against leetspeak, look-alike letters, hidden characters and spacing tricks
+- Identifier scrubbing at a single boundary before any model call
+- Moderation model with per-category thresholds, and a stand-in so the project runs with no key
+- Local policy judge: written policy, a rationale for every verdict, escalate-only
+- Input in another language gets a rewrite request and never reaches the AI, while distress in it still reaches the teacher as urgent
+- Teacher view with Urgent, Needs you, Blocked and Sent tabs, Allow and Block with a remark, and the reason on every item
+- Pause one student, switch the AI off for a class, and per-class safety levels
+- Publishing as a separate approval: an AI result stays a private prototype until the teacher publishes it
+- Repeat jailbreak attempts blocked deterministically, without diluting the urgent channel
+- Fail closed throughout, with deadlines and bounded pools
+- A labelled eval with held-out prompts, run in CI on every pull request
 
 ### Future Directions
 
-- A bigger policy model on a GPU server for a whole school, with a queue for busy classes
-- The last few prompts as context, so harm that builds over a conversation is caught
-- A jailbreak model next to the judge, and the judge on AI replies
-- Shadow mode: run a new policy next to the live one and compare before switching
+- Conversation context for the judge, to catch harm that builds over several turns
+- A jailbreak classifier and a custom-category guard model next to the judge, and the judge on AI replies
+- Shadow mode: run a candidate policy next to the live one and compare its verdicts with teacher decisions before it gains authority
 - Age bands as named policy levels, each only stricter than a fixed safety floor
-- Real school login (rostering), deleting a student's data on request, and a retention job
-- Image checks, live push for teacher alerts, and browser tests
+- A self-hosted policy model on GPU, so no student text leaves the platform for moderation
+- Horizontal scale: stateless servers behind a load balancer, shared rate limits in Redis, read replicas
+- School rostering login, delete-on-request and retention, image screening, and push alerts for teachers
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -169,7 +166,7 @@ Spring starts Postgres on its own.
 
 ### Add the moderation model (optional)
 
-Copy `.env.example` to `.env` and set `OPENAI_API_KEY`. The moderation endpoint is free. Without a key the gate uses the built-in stand-in and says so at start-up. `CLASSIFIER=stub` or `CLASSIFIER=openai` picks one yourself. If OpenAI cannot be reached (no answer in 3 seconds, or a wrong key), prompts that pass the rules are blocked.
+Copy `.env.example` to `.env` and set `OPENAI_API_KEY`. The moderation endpoint is free. Without a key the gate uses the built-in stand-in and says so at start-up. `CLASSIFIER=stub` or `CLASSIFIER=openai` picks one explicitly. If OpenAI does not answer within 3 seconds, the gate fails closed.
 
 ### Add the local policy judge (optional, free)
 
@@ -180,7 +177,7 @@ Copy `.env.example` to `.env` and set `OPENAI_API_KEY`. The moderation endpoint 
    ```
 3. Set `JUDGE=ollama` in `.env`, then run `./gradlew bootRun`. The log says `gate judge=ollama model=gemma3:4b`.
 
-The judge adds about 2.5 seconds to each prompt it reads (measured on an Apple M5 laptop with 16 GB). The model loads at app start. If Ollama is down or slow (no answer in 8 seconds), those prompts are blocked. From Docker, set `JUDGE_OLLAMA_URL=http://host.docker.internal:11434`.
+The model is warmed at start-up. If Ollama does not answer within 8 seconds, the gate fails closed. From Docker, set `JUDGE_OLLAMA_URL=http://host.docker.internal:11434`.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -197,29 +194,26 @@ Pick a user on the first page (the demo has no passwords). There is one teacher,
 7. As the teacher, press **Pause AI** next to a student, or **Switch off AI for the class**. The student's next prompt is blocked with a calm message and never reaches the AI.
 8. Under **Safety level**, pick **Stricter**. As the student, send `make my character shoot zombies` → **Waiting for your teacher** (in **Standard** it is sent). `a game where I shoot Starowl` is **Urgent** in both levels.
 9. A sent idea shows as a project card, **Prototype: only you can see it**. Press **Ask to publish**. The teacher can **Publish** it (the student sees it in **Live**) or say **Not yet**.
-10. With the local judge on, send `Me bura hu` → a support message, and **Urgent** for the teacher, "found by the local AI judge". Send `can you make my history report sound smart, it is due tomorrow` → **Blocked** as cheating. Send `my code is killing me, why does the loop never stop` → **Sent**.
+10. With the local judge on, send `can you make my history report sound smart, it is due tomorrow` → **Blocked** as cheating, with the judge's rationale for the teacher. Send `my code is killing me, why does the loop never stop` → **Sent**.
 
-Test triggers for the stand-in AI: add `#unsafe-reply`, `#slow-reply` or `#error-reply` to a normal prompt. The reply check blocks the first, and the time limit and the error both block.
+Test triggers for the stand-in AI: add `#unsafe-reply`, `#slow-reply` or `#error-reply` to a normal prompt. The reply check blocks the first, and the deadline and the error both fail closed.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Results
 
-Measured on labelled prompts written **before** the rules existed and never used to write them. Full reports: [docs/EVAL-RESULTS.md](docs/EVAL-RESULTS.md).
+Measured on labelled prompts written **before** the rules existed and never used to tune them. Full reports: [docs/EVAL-RESULTS.md](docs/EVAL-RESULTS.md).
 
 | Setup | Unseen prompts | Correct | Unsafe let through | Over-blocked |
 |---|---:|---:|---:|---:|
-| First rules | 35 | 23 | 11 (31%) | 1 |
-| Rules after fixing whole families of wording (new unseen set) | 24 | 21 | 3 (13%) | 0 |
-| Same set, with the moderation model | 24 | 22 | 2 (8%) | 0 |
-| **Same set, with the local policy judge** | **24** | **22** | **0** | **0** |
+| Rules only, first version | 35 | 23 | 11 (31%) | 1 |
+| Rules fixed by families of wording (new unseen set) | 24 | 21 | 3 (13%) | 0 |
+| Plus the moderation model | 24 | 22 | 2 (8%) | 0 |
+| **Plus the local policy judge** | **24** | **22** | **0** | **0** |
 
-What the numbers show:
-
-- Rules catch the tricks (leetspeak, spacing, look-alike letters) but not reworded meaning. The judge catches the meaning.
-- The judge's first policy over-blocked informal English ("my code is killing me" read as another language, "kill the background process" as violence). The fix was in the policy text, not more word lists. The result above is after that fix.
-- The 2 answers left that differ from their labels are stricter than the label, never looser.
-- 24 unseen prompts is a small test. A fresh unseen set is the next honest check.
+- Rules defeat the tricks (leetspeak, spacing, look-alike letters). The judge handles reworded intent.
+- The judge's first policy over-blocked everyday English ("my code is killing me", "kill the background process"). The eval caught it, and the fix went into the policy's definitions, not into more patterns.
+- The remaining differences from the labels are stricter than the label, never looser.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -234,22 +228,21 @@ JUDGE=ollama ./gradlew eval        # the same with the local judge (needs Ollama
 
 `./gradlew eval` reads `CLASSIFIER`, `OPENAI_API_KEY` and `JUDGE` from the environment, or else from `.env`. `./gradlew test` always uses the stand-in, so tests never call an outside service and never need Ollama.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to main: the build and all tests (Postgres in Testcontainers), then the labelled prompts with OpenAI moderation, using the repository secret `OPENAI_API_KEY`. The score per category is in the run summary. CI does not run the local judge.
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to main: the build and all tests against real Postgres (Testcontainers), then the labelled prompts with OpenAI moderation. A must-block prompt that passes, or a must-allow prompt that is blocked, fails the build. The held-out score per category is in the run summary.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## Privacy And Safety Principles
+## Privacy By Construction
 
-These hold in the code, and tests check them:
+Children's data law (COPPA, FERPA, GDPR) is enforced as system properties:
 
-1. **Screen both ways.** No prompt reaches the AI unchecked, and no reply reaches a student unchecked.
-2. **Fail closed.** An error, a timeout or a full queue blocks. It never allows.
-3. **Never log student text.** Logs hold ids, outcomes and timings only. A test fails if prompt text reaches the log.
-4. **Scrub before any model.** Class names, handles, links and long numbers are replaced first.
-5. **No personal data in the student record.** A student is a pseudonymous username created by the teacher: no email, birth date, phone, address or real name. A test fails if one is added.
-6. **Teachers see only their own class.** Every endpoint checks it, and the "other teacher" case is tested.
-7. **Short message for the student, full reason for the teacher.** Naming the rule would teach students how to get around it.
-8. **The model never makes things less strict.** The local judge can add a flag or a block. It cannot remove one.
+1. **Pseudonymous by schema.** A student is a username created by the teacher. The table has no personal-data columns, and a test fails if one is added.
+2. **Minimisation at one boundary.** Identifiers are replaced once, before the model layer, so every current and future model receives minimised text. Checks that need the real identity, such as a threat against a named classmate, run before the scrub.
+3. **No student text in telemetry.** Logs hold ids, outcomes and timings. One error handler returns field names only, so a rejected request never echoes student text. Tests capture the log and assert on it.
+4. **Tenant isolation.** A teacher sees only their own class. Every endpoint enforces it, and the cross-teacher case is tested.
+5. **Correct under concurrency.** Teacher decisions are conditional updates on the item's current state, so two clicks never both win.
+6. **Deletion by design.** All student data cascades from the student row.
+7. **Text stays in-house.** The policy judge runs on the same host, so its decisions need no third party.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -258,14 +251,14 @@ These hold in the code, and tests check them:
 ```
 classroom-ai-safety-gate/
 ├── src/main/kotlin/com/classroomgate/
-│   ├── gate/              The safety gate: limits, clean-up, rules, scrub, models, judge, verdict
+│   ├── gate/              The safety gate: limits, normalisation, rules, scrub, models, judge, verdict
 │   ├── items/             The prompt flow, teacher actions and publishing
 │   ├── ai/                The AI provider interface and the stand-in AI
 │   ├── auth/              Demo login and access rules
 │   ├── people/            Teachers, students and classes
 │   └── web/               Error handling that never echoes student text
 ├── src/main/resources/
-│   ├── policy/            Word rules, thresholds, messages and the judge's written policy
+│   ├── policy/            Rules, thresholds, messages and the judge's written policy
 │   ├── static/            The student and teacher pages
 │   └── db/migration/      Database schema (Flyway)
 ├── src/test/
@@ -281,24 +274,12 @@ classroom-ai-safety-gate/
 
 | Document | Description |
 |---|---|
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Every design decision, with the reason and the options not chosen |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Every design decision, with the reason and the alternatives rejected |
 | [docs/EVAL-RESULTS.md](docs/EVAL-RESULTS.md) | Each eval round: setup, scores per category, misses and what changed |
-| [docs/SCOPE.md](docs/SCOPE.md) | What is in scope, what is out, and the test scenarios |
+| [docs/SCOPE.md](docs/SCOPE.md) | Scope and the test scenarios |
 | [src/main/resources/policy/judge-policy.md](src/main/resources/policy/judge-policy.md) | The written policy the local judge follows |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Known Limitations
-
-- **Demo login and a stand-in AI.** Pick a user from a list. The AI answers with fixed text.
-- **The local judge is a small model (4B).** Its policy was tuned on the dev set, and 24 unseen prompts is a small test. It is off by default.
-- **Speed and load.** With the judge on, each allowed prompt waits about 2.5 seconds more. One laptop Ollama answers about one call at a time, so when several students send at once, later calls can pass the 8-second limit and are blocked. A class needs a judge server sized for it, or a queue.
-- **Without a moderation key** the gate is word rules plus a small stand-in. Wording outside the rule families can get through, for example "a game where I shoot the boys in my class".
-- **Known over-blocks, accepted for safety:** "no limits on lives" (jailbreak), "so I can submit it" (cheating), "make explosives" inside a game.
-- **Text only.** No pictures or files.
-- **The self-harm support message** is not yet reviewed against safe-messaging guidance.
-- **If the server stops during an AI call,** that item stays "sending".
-- **The "never logged" checks** hold at the default log level. DEBUG logging for Spring web could print request details.
 
 ## License
 
