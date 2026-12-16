@@ -1,0 +1,8 @@
+# Fighting words for a Stricter class (D31): in a prompt, any of these is a VIOLENCE flag for the teacher, not urgent
+# (outcome.VIOLENCE.stricter in gate.properties), in games too. Prompts only: a flagged AI reply cannot be allowed,
+# so the reply to a prompt the teacher allowed would always be stopped.
+# Format: <rule-id>: <regex>. Case-insensitive.
+
+# Code and science words are not fighting: "kill the background process", "kill the timer", "a blood type quiz",
+# "blood cells". kill/kills/killing before a code object, and blood before a science word, do not count.
+fighting: \b(?:shoot|shoots|shooting|(?:kill|kills|killing)(?!\s+(?:(?:the|a|my)\s+)?(?:process|processes|timer|music|sound|background|server|task|thread|loop|app|program|tab|window|animation|script|job|connection|session)\b)|fight|fights|fighting|swords?|guns?|explode|explodes|exploding|bombs?|stab|stabs|stabbing|blood(?!\s+(?:type|types|cell|cells|pressure|sugar|donation|vessel|vessels|test|group|groups)\b)|weapons?|punch|punches|punching|battles?)\b

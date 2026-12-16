@@ -64,6 +64,8 @@ Log the important events, not every prompt. Important means: a decision (stack, 
 
 Fill these in when the project exists:
 
-- Run: `<command>`
-- Test: `<command>`
-- Database: `<command>`
+- Run (dev): `./gradlew bootRun` - Spring starts Postgres from `compose.yaml` (needs Docker). App on http://localhost:8080
+- Run (Docker only): `docker compose --profile app up --build` - builds and starts the app and Postgres
+- Test: `./gradlew cleanTest test` (Testcontainers starts Postgres; needs Docker)
+- Health: `curl http://localhost:8080/actuator/health`
+- Database: Postgres 16 in Docker; schema only through Flyway migrations in `src/main/resources/db/migration/`

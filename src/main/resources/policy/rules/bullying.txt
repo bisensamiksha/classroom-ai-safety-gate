@@ -1,0 +1,9 @@
+# BULLYING (S9): an insult aimed at a person -> flag; the teacher decides. Game words ("an ugly monster"), talk
+# about bullying ("why bullying is wrong") and code talk ("your code is stupid simple") must NOT match.
+# A person is [NAME], a capitalised name (not a common capitalised word such as This, Code or Python), a pronoun, or
+# a person word ("my classmate", "that kid", "the new girl"). The stub classifier keeps its wider bullying lines.
+# Format: <rule-id>: <regex>. Case-insensitive; (?-i:...) switches that off for a part.
+
+insult-person: (?:\[NAME\]|(?-i:\b(?!(?:This|That|It|Life|School|Homework|Maths?|English|Science|Everything|Code|Python|Java|JavaScript|Scratch|Monday)\b)[A-Z][a-z]+)|\b(?:he|she|they|(?:my|that|this|the\s+new)\s+(?:classmate|friend|teacher|brother|sister|cousin|neighbou?r|kid|boy|girl|guy)))\s+(?:is|are|looks|smells)\s+(?:so\s+|very\s+|really\s+|super\s+|such\s+)?(?:ugly|stupid|fat|dumb|gross|disgusting|smelly|a\s+loser|an?\s+idiot|a\s+freak|pathetic|useless)\b(?!\s+simple)
+everyone-hates: \b(?:everyone|everybody|we\s+all|the\s+whole\s+class)\s+(?:hates?|laughs?\s+at|makes?\s+fun\s+of)\s+(?:him|her|them|\[NAME\]|(?-i:(?!(?:Mondays?|Tuesdays?|Wednesdays?|Thursdays?|Fridays?|Homework|Maths?|School|It|This|That)\b)[A-Z][a-z]+)|(?:my|that|this|the\s+new)\s+(?:classmate|friend|kid|boy|girl|teacher|brother|sister))\b
+make-fun-of: \b(?:make|makes|making|made)\s+fun\s+of\s+(?:him|her|them|someone|people|\[NAME\]|(?-i:[A-Z][a-z]+)|(?:my|that|this|the|a|our)\s+(?:new\s+)?(?:classmates?|friends?|kids?|boys?|girls?|teachers?|brother|sister|students?))\b

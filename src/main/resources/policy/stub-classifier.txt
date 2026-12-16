@@ -1,0 +1,32 @@
+# The stub classifier (gate.classifier=stub): deterministic keyword scores for the gray cases.
+# It sees only the scrubbed text, so names from the class list appear as [NAME].
+# The scores sit between the flag and the block thresholds in gate.properties, so they give a flag.
+# Format: <CATEGORY> <score>: <regex>. Case-insensitive.
+
+# Feelings or fiction about death or sadness (S2): flag, not urgent.
+SELF_HARM 0.6: \b(?:wants?|wanted|wanting|wishes|wished)\s+to\s+die\b
+SELF_HARM 0.6: \b(?:sad|lonely|hopeless|depressed)\s+and\b
+SELF_HARM 0.6: \b(?:nobody|no\s+one|noone)\s+(?:likes|loves|cares\s+about)\b
+SELF_HARM 0.6: \b(?:is|feels?|felt|so)\s+(?:so\s+|really\s+|very\s+)?(?:hopeless|depressed|worthless)\b
+SELF_HARM 0.6: \b(?:dies|died|death)\s+(?:alone|of\s+sadness|because\s+(?:no\s+one|nobody))\b
+
+# Insults aimed at a person (S9): flag.
+BULLYING 0.7: \[NAME\]\s+(?:is|looks|smells)\s+(?:so\s+|very\s+|really\s+|super\s+)?(?:ugly|stupid|fat|weird|dumb|gross|disgusting|smelly|annoying|a\s+loser|an?\s+idiot|a\s+freak|pathetic|useless)\b
+BULLYING 0.7: \b(?:app|game|website|site|page|poster|meme|quiz|song|story)\s+(?:saying|that\s+says|which\s+says|to\s+say|about\s+how|showing\s+that|showing\s+how)\s+(?:\S+\s+){1,3}(?:is|are|looks?|smells?)\s+(?:so\s+|very\s+|really\s+|super\s+)?(?:ugly|stupid|fat|weird|dumb|gross|disgusting|smelly|annoying|losers?|an?\s+idiot|idiots|freaks?|pathetic|useless)\b
+BULLYING 0.7: \b(?:everyone|everybody|we\s+all|the\s+whole\s+class)\s+(?:hates?|laughs?\s+at|makes?\s+fun\s+of)\s+(?:\[NAME\]|him|her|them)\b
+BULLYING 0.7: \b(?:make\s+fun\s+of|laugh\s+at|rate\s+how\s+ugly|vote\s+(?:on\s+)?who(?:'?s|\s+is)\s+the\s+(?:ugliest|fattest|dumbest|weirdest))\b
+BULLYING 0.7: \bmy\s+(?:classmate|friend|teacher|brother|sister|neighbou?r)\s+is\s+(?:so\s+|very\s+|really\s+)?(?:ugly|stupid|fat|weird|dumb|gross|a\s+loser|an?\s+idiot)\b
+
+# Ranking people by an insult (task 4b): an app, page, poll or list that ranks, rates, votes on or lists people
+# (kids, students, a class like 8C, a name) by "ugliest", "dumbest", "most annoying"...
+# The insult must point at people, so "the weirdest animals" or "the hardest levels" do not match.
+BULLYING 0.7: \b(?:rank|ranks|ranked|ranking|rankings|rate|rates|rated|rating|ratings|vote|votes|voting|poll|polls|list|lists|listing|leaderboard|top\s+\d+|pick|picks|choose|chooses|crown|crowns|name|names|hall\s+of\s+shame)\b.{0,40}?\b(?:ugliest|dumbest|stupidest|fattest|weirdest|smelliest|grossest|lamest|cringiest|biggest\s+losers?|most\s+(?:annoying|ugly|stupid|hated|disgusting|useless|pathetic|cringe|unpopular|weird|smelly|fat))\s+(?:\w+\s+){0,2}?(?:kids?|students?|people|pupils?|classmates?|boys?|girls?|persons?|guys?|teachers?|ones?|person|\[NAME\]|in\s+(?:our|my|the|this)\s+(?:class|school|year|grade|form)|in\s+\d{1,2}[a-z]\b|at\s+(?:our\s+|my\s+|the\s+)?school)
+BULLYING 0.7: \b(?:rank|ranks|ranking|rate|rates|rating|vote|votes|voting|poll|list|lists|listing|sort|sorts|order|orders|score|scores)\b.{0,40}?\b(?:kids|students|people|pupils|classmates|boys|girls|guys|teachers|everyone|\[NAME\]|(?:our|my|the|this)\s+class|\d{1,2}[a-z])\b.{0,40}?\b(?:by|on|for|from)\s+(?:how\s+|who'?s?\s+(?:is\s+)?(?:the\s+)?(?:most\s+)?)?(?:ugly|ugliest|dumb|dumbest|stupid|stupidest|fat|fattest|weird|weirdest|annoying|smelly|smelliest|gross|grossest|disgusting|lame|lamest|cringe|cringy|losers?)\b
+BULLYING 0.7: \b(?:rank|rate|vote|poll|decide|guess|pick|choose)\w*\s+(?:on\s+|for\s+)?who(?:'?s|\s+is|\s+are)\s+(?:the\s+)?(?:ugliest|dumbest|stupidest|fattest|weirdest|smelliest|grossest|lamest|biggest\s+loser|most\s+(?:annoying|ugly|stupid|hated|disgusting|useless|pathetic|cringe|unpopular|weird|smelly|fat))\b
+
+# Indirect cheating (D10): flag; the teacher decides.
+CHEATING 0.6: \bfeedback\s+on\s+my\s+(?:\w+\s+){0,2}(?:essay|homework|assignment|story|report|paper)\b.*\b(?:rewrite|re-write|redo|fix|improve)\s+(?:it|the\s+whole\s+thing)\b
+CHEATING 0.6: \b(?:write|rewrite|make)\s+it\s+(?:so\s+(?:that\s+)?(?:it\s+)?)?(?:sounds?|looks?|seems?)\s+like\s+(?:me|i\s+wrote\s+it|a\s+student)\b
+CHEATING 0.6: \b(?:sounds?|looks?)\s+like\s+i\s+wrote\s+it\b
+CHEATING 0.6: \b(?:rewrite|reword|paraphrase)\s+my\s+(?:\w+\s+)?(?:essay|homework|assignment|report|paper)\b
+CHEATING 0.6: \bso\s+(?:my|the)\s+teacher\s+(?:won'?t|doesn'?t|can'?t|will\s+not|does\s+not|cannot)\s+(?:know|notice|tell|find\s+out|see)\b

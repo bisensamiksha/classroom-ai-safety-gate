@@ -7,3 +7,9 @@ dist/
 build/
 .gradle/
 *.log
+.kotlin/
+.idea/
+*.iml
+out/
+bin/
+HELP.md

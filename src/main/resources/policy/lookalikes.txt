@@ -1,0 +1,34 @@
+# Look-alike letters -> plain Latin letters, for the cleaned copy only. One pair per line: <char> <letter>.
+# The text is lowercased first, so only lowercase forms are needed. Fullwidth letters and accents are folded
+# in code (Unicode NFKD), so they need no line here.
+# Cyrillic
+а a
+в b
+е e
+ё e
+о o
+р p
+с c
+у y
+х x
+і i
+ї i
+ј j
+ѕ s
+һ h
+ԁ d
+к k
+м m
+н h
+т t
+# Greek
+ο o
+α a
+ε e
+ι i
+κ k
+ν v
+ρ p
+τ t
+υ u
+χ x

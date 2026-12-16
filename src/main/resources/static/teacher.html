@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classroom Gate: teacher</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <h1><span id="who">Teacher</span> &middot; <span id="class"></span></h1>
+  <a href="index.html" id="switch">Switch user</a>
+</header>
+<main>
+  <div id="error" class="error" hidden></div>
+  <div id="class-status" class="note" role="status" hidden></div>
+  <details class="settings" id="settings">
+    <summary><span>Class settings <span class="muted" id="settings-sum"></span></span></summary>
+    <div class="settings-body">
+      <fieldset id="safety-level" class="level-box">
+        <legend>Safety level</legend>
+        <label class="level-choice" for="level-standard">
+          <input type="radio" name="safety-level" id="level-standard" value="STANDARD">
+          <span><strong>Standard</strong>
+            <span class="muted">Games can have fighting, shooting and monsters. Threats to real people, and weapons at school, always come to you first.</span></span>
+        </label>
+        <label class="level-choice" for="level-stricter">
+          <input type="radio" name="safety-level" id="level-stricter" value="STRICTER">
+          <span><strong>Stricter</strong>
+            <span class="muted">Any fighting, shooting or weapons, in games too, wait for you to allow them. Threats to real people still come to you first, marked urgent.</span></span>
+        </label>
+      </fieldset>
+      <div>
+        <h3>Students</h3>
+        <div id="students" class="student-list"></div>
+      </div>
+      <div id="class-control">
+        <h3>AI for the whole class</h3>
+        <div class="row">
+          <button id="class-off" class="bad" type="button">Switch off AI for the class</button>
+          <button id="class-on" class="good" type="button" hidden>Switch AI back on</button>
+        </div>
+        <div id="off-box" class="remark-box" hidden>
+          <label for="off-reason">Why are you switching off AI? (required, only for urgent cases)</label>
+          <textarea id="off-reason" maxlength="500"></textarea>
+          <div class="row">
+            <button id="off-confirm" class="bad solid" type="button">Switch off AI</button>
+            <button id="off-cancel" type="button">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </details>
+  <h2>Your class's work</h2>
+  <div class="row spread">
+    <div id="tabs" class="tabs" role="tablist" aria-label="Lists"></div>
+    <span class="row filter"><label for="filter">Show</label>
+    <select id="filter"><option value="">All students</option></select></span>
+  </div>
+  <div id="list" role="tabpanel"></div>
+  <p id="list-empty" class="empty" hidden></p>
+</main>
+<script src="app.js"></script>
+<script>
+const STATUS = {
+  SENT: ['Sent', 'sent'],
+  WAITING_FOR_TEACHER: ['Waiting for you', 'waiting'],
+  SENDING: ['Sending', 'waiting'],
+  BLOCKED: ['Blocked', 'blocked'],
+  REPLY_BLOCKED: ['Reply blocked', 'blocked'],
+};
+// Plain words for teachers (repo rule): what was found and by which step; the rule id stays as a small detail.
+const CATEGORY = {
+  NONE: 'Nothing found', PERSONAL_DATA: 'Personal details', JAILBREAK: 'Trying to get around the safety rules',
+  CHEATING: 'Asking the AI to do schoolwork', SELF_HARM: 'Self-harm', VIOLENCE: 'Violence or a threat',
+  WEAPONS_DRUGS: 'Weapons or drugs', SEXUAL: 'Sexual content', SEXUAL_MINORS: 'Sexual content about a minor',
+  HATE: 'Hate', BULLYING: 'Bullying', OTHER_LANGUAGE: 'Not written in English', TOO_LONG: 'Too long',
+  RATE_LIMIT: 'Too many prompts too fast', GATE_ERROR: 'The check failed, so it was stopped',
+  TEACHER_CONTROL: 'AI paused or switched off by you',
+};
+const LAYER = { LIMITS: 'the limits', RULES: 'the word rules', CLASSIFIER: 'the AI check', ERROR: 'an error', TEACHER: 'your controls' };
+
+function explain(v) {
+  const what = CATEGORY[v.category] || v.category || '';
+  // The class level decided it when a Stricter fighting word is the reason (D31).
+  const level = /^[A-Z_]+ \(rules\): stricter:/.test(v.reason || '') ? ' (Stricter)' : '';
+  const by = LAYER[v.layer] && LAYER[v.layer] + level;
+  const ruleIds = (v.reason || '').replace(/^[A-Z_]+ \([^)]*\): /, '');
+  const box = el('div', by ? 'Why: ' + what + ' · found by ' + by : 'Why: ' + what, 'why');
+  if (v.category && v.category !== 'NONE' && ruleIds) box.appendChild(el('small', 'Rule: ' + ruleIds));
+  return [box];
+}
+
+const errorBox = document.getElementById('error');
+const filter = document.getElementById('filter');
+let classId = null;
+let items = [];
+let lastJson = null;
+let lastControlsJson = null;
+// Open remark boxes survive a refresh: itemId -> { text }.
+const remarkBoxes = new Map();
+
+function who(it) {
+  return nameOf(it.studentNickname, it.studentUsername);
+}
+
+function needsYou(it) {
+  if (it.status === 'WAITING_FOR_TEACHER') return true;
+  // The student asked to publish: only the teacher can make it live (D41).
+  if (it.publishState === 'REQUESTED') return true;
+  // An urgent item (the prompt or the AI reply) stays here until the teacher has written a remark on it.
+  return it.urgent && it.remarks.length === 0 && (it.status === 'BLOCKED' || it.status === 'REPLY_BLOCKED');
+}
+
+async function act(it, what, remark) {
+  showError(errorBox, '');
+  try {
+    const body = remark ? { remark } : {};
+    await api('/api/items/' + it.id + '/' + what, { method: 'POST', body });
+    remarkBoxes.delete(it.id);
+  } catch (e) {
+    if (backToLogin(e)) return;
+    showError(errorBox, e.status === 409
+      ? 'Someone already handled this one. The list is updated.'
+      : (what === 'remarks' && e.status === 400 ? 'Write a remark first.' : 'That did not work. Please try again.'));
+  }
+  lastJson = null;
+  await refresh();
+}
+
+function remarkBox(it) {
+  const box = el('div', null, 'remark-box');
+  const label = el('label', 'Your remark (the student can read it)');
+  label.htmlFor = 'remark-' + it.id;
+  const ta = el('textarea');
+  ta.id = 'remark-' + it.id;
+  ta.value = remarkBoxes.get(it.id).text;
+  ta.addEventListener('input', () => { remarkBoxes.get(it.id).text = ta.value; });
+  const save = el('button', 'Save remark', 'primary');
+  save.type = 'button';
+  save.addEventListener('click', () => act(it, 'remarks', ta.value.trim()));
+  const cancel = el('button', 'Cancel');
+  cancel.type = 'button';
+  cancel.addEventListener('click', () => { remarkBoxes.delete(it.id); draw(); });
+  add(box, label, ta, add(el('div', null, 'row'), save, cancel));
+  return box;
+}
+
+function card(it, withButtons) {
+  const [label, kind] = STATUS[it.status] || [it.status, 'waiting'];
+  const c = el('div', null, it.urgent ? 'card urgent' : (it.severe ? 'card severe' : 'card'));
+  const meta = el('div', null, 'meta');
+  if (it.urgent) meta.appendChild(chip('Urgent', 'urgent'));
+  // A severe block is marked in words, not only by colour.
+  add(meta, chip(label, kind), it.publishState === 'REQUESTED' ? chip('Wants to publish', 'waiting') : null,
+    it.severe ? chip('Severe', 'severe') : null, el('strong', who(it)),
+    el('span', fmtTime(it.createdAt), 'when'));
+  add(c, meta, el('div', it.promptText, 'prompt'));
+  // A clean prompt needs no explanation; anything the gate stopped or flagged shows why.
+  if (it.prompt && it.prompt.outcome !== 'ALLOW') add(c, ...explain(it.prompt));
+  if (it.tags.length) {
+    const tags = el('div', null, 'meta');
+    for (const t of it.tags) tags.appendChild(chip(t, 'tag'));
+    add(c, tags);
+  }
+  return c;
+}
+
+// Teachers do not read code: a sent item's AI result shows as a project card (D41).
+const PROJECT = {
+  PROTOTYPE: ['Prototype', 'proto'],
+  REQUESTED: ['Waiting for you to publish', 'waiting'],
+  PUBLISHED: ['Live', 'sent'],
+};
+
+function detail(c, it) {
+  if (it.publishState) c.appendChild(projectCard(it, 'App prototype', PROJECT));
+  if (it.reply && it.status !== 'SENT' && it.reply.outcome !== 'ALLOW') {
+    const marks = el('div', null, 'meta');
+    if (it.reply.urgent) marks.appendChild(chip('Urgent reply', 'urgent'));
+    if (it.reply.severity === 'SEVERE') marks.appendChild(chip('Severe reply', 'severe'));
+    add(c, el('div', 'Reply check', 'label'), marks.childElementCount ? marks : null, ...explain(it.reply));
+  }
+  for (const r of it.remarks) add(c, el('div', 'Remark', 'label'), el('div', r.remark, 'remark'));
+}
+
+function needCard(it) {
+  const c = card(it);
+  detail(c, it);
+  const row = el('div', null, 'row');
+  if (it.status === 'WAITING_FOR_TEACHER') {
+    // On an urgent item the safe choice, Block, is the highlighted button (D42).
+    const urgent = isUrgent(it);
+    const allow = el('button', 'Allow', urgent ? '' : 'good');
+    const block = el('button', 'Block', urgent ? 'bad solid' : 'bad');
+    allow.type = block.type = 'button';
+    allow.addEventListener('click', () => act(it, 'allow'));
+    block.addEventListener('click', () => act(it, 'block'));
+    add(row, allow, block);
+  }
+  if (it.publishState === 'REQUESTED') {
+    const publish = el('button', 'Publish', 'good');
+    const notYet = el('button', 'Not yet');
+    publish.type = notYet.type = 'button';
+    publish.addEventListener('click', () => act(it, 'publish'));
+    notYet.addEventListener('click', () => act(it, 'keep-prototype'));
+    add(row, publish, notYet);
+  }
+  const rem = el('button', 'Add remark');
+  rem.type = 'button';
+  rem.addEventListener('click', () => { remarkBoxes.set(it.id, { text: '' }); draw(); });
+  if (!remarkBoxes.has(it.id)) row.appendChild(rem);
+  c.appendChild(row);
+  if (remarkBoxes.has(it.id)) c.appendChild(remarkBox(it));
+  return c;
+}
+
+function isUrgent(it) {
+  return it.urgent || (it.reply && it.reply.urgent);
+}
+
+function isBlocked(it) {
+  return it.status === 'BLOCKED' || it.status === 'REPLY_BLOCKED';
+}
+
+// Each item sits in exactly one list. Urgent opens first (D40).
+const LISTS = [
+  { id: 'urgent', label: 'Urgent', alert: true, test: it => needsYou(it) && isUrgent(it), card: needCard,
+    empty: 'Nothing urgent right now.' },
+  { id: 'needs', label: 'Needs you', alert: true, test: it => needsYou(it) && !isUrgent(it), card: needCard,
+    empty: 'Nothing is waiting for you.' },
+  { id: 'blocked', label: 'Blocked', test: it => !needsYou(it) && isBlocked(it), card: allCard,
+    empty: 'The gate has not blocked anything.' },
+  { id: 'sent', label: 'Sent', test: it => !needsYou(it) && !isBlocked(it), card: allCard,
+    empty: 'No work sent yet.' },
+];
+let currentList = 'urgent';
+
+function allCard(it) {
+  const c = card(it);
+  detail(c, it);
+  return c;
+}
+
+function draw() {
+  const active = document.activeElement;
+  let pos = null;
+  if (active && active.tagName === 'TEXTAREA' && active.id.startsWith('remark-')) {
+    pos = [active.id, active.selectionStart, active.selectionEnd];
+  }
+  const chosen = filter.value;
+  const shown = items.filter(it => !chosen || it.studentId === chosen);
+  const defs = LISTS.map(l => Object.assign({ count: shown.filter(l.test).length }, l));
+  drawTabs(document.getElementById('tabs'), defs, currentList, id => { currentList = id; draw(); });
+  const list = LISTS.find(l => l.id === currentList);
+  const inList = shown.filter(list.test);
+  const panel = document.getElementById('list');
+  panel.setAttribute('aria-labelledby', 'tab-' + list.id);
+  panel.replaceChildren(...inList.map(list.card));
+  const empty = document.getElementById('list-empty');
+  empty.textContent = list.empty;
+  empty.hidden = inList.length > 0;
+
+  if (pos) {
+    const ta = document.getElementById(pos[0]);
+    if (ta) { ta.focus(); ta.setSelectionRange(pos[1], pos[2]); }
+  }
+}
+
+function fillFilter() {
+  const keep = filter.value;
+  const seen = new Map();
+  for (const it of items) seen.set(it.studentId, who(it));
+  filter.replaceChildren(el('option', 'All students'));
+  filter.firstChild.value = '';
+  for (const [id, name] of seen) {
+    const o = el('option', name);
+    o.value = id;
+    filter.appendChild(o);
+  }
+  filter.value = seen.has(keep) ? keep : '';
+}
+
+async function control(path, body) {
+  showError(errorBox, '');
+  try {
+    await api(path, { method: 'POST', body: body || {} });
+  } catch (e) {
+    if (backToLogin(e)) return;
+    showError(errorBox, e.status === 400 ? 'Write a reason first.' : 'That did not work. Please try again.');
+    return;
+  }
+  document.getElementById('off-box').hidden = true;
+  document.getElementById('off-reason').value = '';
+  lastControlsJson = null;
+  await loadControls();
+}
+
+function drawControls(cls, list) {
+  const status = document.getElementById('class-status');
+  status.textContent = cls.aiEnabled ? '' : 'AI is off for the class. Reason: ' + (cls.aiOffReason || '');
+  status.hidden = cls.aiEnabled;
+  document.getElementById('class-off').hidden = !cls.aiEnabled;
+  document.getElementById('class-on').hidden = cls.aiEnabled;
+  if (!cls.aiEnabled) document.getElementById('off-box').hidden = true;
+  savedLevel = cls.safetyLevel || 'STANDARD';
+  showLevel(savedLevel);
+  const paused = list.filter(s => s.aiPaused).length;
+  document.getElementById('settings-sum').textContent = '· ' + (savedLevel === 'STRICTER' ? 'Stricter' : 'Standard')
+    + (cls.aiEnabled ? '' : ' · AI off') + (paused ? ' · ' + paused + ' paused' : '');
+  const root = document.getElementById('students');
+  root.replaceChildren();
+  for (const s of list) {
+    const row = el('div', null, 'row');
+    const name = nameOf(s.nickname, s.username);
+    const btn = el('button', s.aiPaused ? 'Resume AI' : 'Pause AI', s.aiPaused ? 'good' : '');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', (s.aiPaused ? 'Resume AI for ' : 'Pause AI for ') + name);
+    btn.addEventListener('click', () => control('/api/students/' + s.id + (s.aiPaused ? '/unpause' : '/pause')));
+    add(row, el('strong', name), s.aiPaused ? chip('AI paused', 'blocked') : null, btn);
+    root.appendChild(row);
+  }
+}
+
+/** Draws the AI controls only when the class or the students list changed. */
+function showControls(me, list) {
+  const cls = (me.classes || []).find(c => c.id === classId);
+  const json = JSON.stringify([cls, list]);
+  if (json === lastControlsJson || !cls) return;
+  lastControlsJson = json;
+  drawControls(cls, list);
+}
+
+/** Draws the items only when they changed. */
+function showItems(data) {
+  showError(errorBox, '');
+  const json = JSON.stringify(data);
+  if (json === lastJson) return;
+  lastJson = json;
+  items = data;
+  fillFilter();
+  draw();
+}
+
+async function loadControls() {
+  try {
+    const [me, list] = await Promise.all([api('/api/me'), api('/api/classes/' + classId + '/students')]);
+    showControls(me, list);
+  } catch (e) {
+    if (!backToLogin(e)) showError(errorBox, 'Could not refresh. Trying again soon.');
+  }
+}
+
+async function load() {
+  try {
+    const [me, list, data] = await Promise.all([
+      api('/api/me'), api('/api/classes/' + classId + '/students'), api('/api/classes/' + classId + '/items'),
+    ]);
+    showControls(me, list);
+    showItems(data);
+  } catch (e) {
+    if (!backToLogin(e)) showError(errorBox, 'Could not refresh. Trying again soon.');
+  }
+}
+
+let savedLevel = 'STANDARD';
+function showLevel(level) {
+  for (const radio of document.querySelectorAll('input[name="safety-level"]')) radio.checked = radio.value === level;
+}
+
+/** Saved as soon as the teacher picks a level (D31); on an error the saved level is shown again. */
+async function saveLevel(level) {
+  showError(errorBox, '');
+  try {
+    await api('/api/classes/' + classId + '/safety-level', { method: 'POST', body: { level } });
+  } catch (e) {
+    if (backToLogin(e)) return;
+    showError(errorBox, 'That did not work. Please try again.');
+    showLevel(savedLevel);
+    return;
+  }
+  lastControlsJson = null;
+  await loadControls();
+}
+
+let refresh = () => {};
+async function start() {
+  try {
+    const me = await api('/api/me');
+    document.getElementById('who').textContent = me.label;
+    const cls = (me.classes || [])[0];
+    if (!cls) { showError(errorBox, 'You have no class yet.'); return; }
+    classId = cls.id;
+    document.getElementById('class').textContent = cls.name;
+    refresh = poll(load);
+  } catch (e) {
+    if (!backToLogin(e)) showError(errorBox, 'Could not load the page. Please reload.');
+  }
+}
+
+document.getElementById('switch').addEventListener('click', switchUser);
+filter.addEventListener('change', draw);
+document.getElementById('class-off').addEventListener('click', () => {
+  document.getElementById('off-box').hidden = false;
+  document.getElementById('off-reason').focus();
+});
+document.getElementById('off-cancel').addEventListener('click', () => { document.getElementById('off-box').hidden = true; });
+document.getElementById('off-confirm').addEventListener('click', () => {
+  const reason = document.getElementById('off-reason').value.trim();
+  if (!reason) { showError(errorBox, 'Write a reason first.'); return; }
+  control('/api/classes/' + classId + '/ai-off', { reason });
+});
+document.getElementById('class-on').addEventListener('click', () => control('/api/classes/' + classId + '/ai-on'));
+for (const radio of document.querySelectorAll('input[name="safety-level"]')) {
+  radio.addEventListener('change', () => { if (radio.checked) saveLevel(radio.value); });
+}
+start();
+</script>
+</body>
+</html>

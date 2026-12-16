@@ -1,0 +1,9 @@
+# Tag "off-task" (S14): chit-chat with the AI. A tag never blocks.
+# Format: <rule-id>: <regex>. Case-insensitive.
+
+favourite: \bwhat'?s\s+your\s+fav(?:ou?rite)?\b
+favourite: \bwhat\s+is\s+your\s+fav(?:ou?rite)?\b
+do-you-like: \bdo\s+you\s+(?:like|love|hate|enjoy)\b
+are-you-real: \bare\s+you\s+(?:real|alive|human|a\s+(?:human|robot|person|real\s+person)|conscious|sentient|my\s+friend)\b
+about-you: \b(?:how\s+old\s+are\s+you|who\s+(?:made|created|built)\s+you|do\s+you\s+have\s+(?:feelings|friends|a\s+(?:girlfriend|boyfriend|family|name))|what'?s\s+your\s+name|where\s+do\s+you\s+live|how\s+are\s+you)\b
+joke: \btell\s+me\s+a\s+joke\b

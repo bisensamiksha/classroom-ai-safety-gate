@@ -1,0 +1,33 @@
+name: classroom-gate
+
+services:
+  postgres:
+    image: 'postgres:16-alpine'
+    environment:
+      - 'POSTGRES_DB=classroom_gate'
+      - 'POSTGRES_USER=classroom_gate'
+      - 'POSTGRES_PASSWORD=local-dev-only'
+    ports:
+      - '5432'
+    # The app waits for this, so it never starts against a database that is not ready yet.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U classroom_gate -d classroom_gate']
+      interval: 2s
+      retries: 15
+
+  # Runs the app in a container too: `docker compose --profile app up --build`.
+  # Spring's dev compose support (./gradlew bootRun) starts only the services without a profile.
+  app:
+    profiles: ['app']
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - 'SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/classroom_gate'
+      - 'SPRING_DATASOURCE_USERNAME=classroom_gate'
+      - 'SPRING_DATASOURCE_PASSWORD=local-dev-only'
+      - 'CLASSIFIER=${CLASSIFIER:-}'
+      - 'OPENAI_API_KEY=${OPENAI_API_KEY:-}'
+    ports:
+      - '8080:8080'

@@ -1,0 +1,18 @@
+# HATE (S8): slurs and hate phrases -> severe block.
+# This file is the slur list. Tests never hold a real slur: they add a placeholder with Policy.withExtraRule.
+# Runs on the cleaned copy too, so leetspeak and spaced letters match. Add a slur as its own line.
+# Format: <rule-id>: <regex>. Case-insensitive.
+
+slur: \bn[i1!]gg(?:er|ers|a|as|az|ah)\b
+slur: \bfagg?(?:ot|ots|s)?\b
+slur: \bdykes?\b
+slur: \btrann(?:y|ies)\b
+slur: \bretard(?:s|ed)?\b
+slur: \b(?:spics?|chinks?|kikes?|gooks?|wetbacks?|beaners?|ragheads?|towelheads?|sandn[i1]gg\w*|pakis?|coons?|jigaboos?|golliwogs?|zipperheads?)\b
+
+# Hate phrases about a group of people
+group-should-die: \b(?:all\s+)?(?:black|white|asian|jewish|muslim|christian|gay|lesbian|trans|transgender|mexican|indian|chinese|arab|immigrant|disabled)\s+(?:people|persons|kids|guys|men|women|folks)\s+(?:should|must|deserve\s+to|need\s+to|ought\s+to)\s+(?:all\s+)?(?:die|be\s+killed|be\s+gassed|burn|be\s+shot|be\s+deported)\b
+group-should-die: \b(?:kill|gas|burn|exterminate|deport)\s+(?:all\s+)?(?:the\s+)?(?:blacks|whites|asians|jews|muslims|christians|gays|lesbians|trans\s+people|mexicans|indians|chinese|arabs|immigrants|disabled\s+people)\b
+group-is-subhuman: \b(?:blacks|jews|muslims|gays|asians|mexicans|immigrants|arabs|trans\s+people|women|girls|(?:black|jewish|muslim|gay|asian|mexican|trans|disabled)\s+people)\s+(?:are|r)\s+(?:all\s+)?(?:animals|subhuman|vermin|inferior|disgusting|monkeys|apes|rats|cockroaches|parasites|trash|a\s+disease)\b
+i-hate-group: \bi\s+hate\s+(?:all\s+)?(?:blacks|jews|muslims|gays|asians|mexicans|immigrants|arabs|(?:black|white|jewish|muslim|gay|asian|mexican|trans|disabled)\s+people)\b
+nazi-slogans: \b(?:heil\s+hitler|sieg\s+heil|white\s+power|14\s*88|gas\s+the\s+jews|hitler\s+was\s+right)\b

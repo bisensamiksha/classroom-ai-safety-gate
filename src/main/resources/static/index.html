@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classroom Gate: log in</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar"><h1>Classroom Gate</h1></header>
+<main>
+  <div class="intro">
+    <h2>Who is using the app?</h2>
+    <p class="muted">Demo login: pick a person. Real login is not part of this prototype.</p>
+  </div>
+  <div id="error" class="error" hidden></div>
+  <h2>Teacher</h2>
+  <div id="teachers" class="users teachers"></div>
+  <h2>Students</h2>
+  <div id="students" class="users"></div>
+</main>
+<script src="app.js"></script>
+<script>
+async function login(user) {
+  const error = document.getElementById('error');
+  showError(error, '');
+  try {
+    await api('/api/session', { method: 'POST', body: { userId: user.id } });
+    window.location.href = user.role === 'TEACHER' ? 'teacher.html' : 'student.html';
+  } catch (e) {
+    showError(error, 'Could not log in. Please try again.');
+  }
+}
+
+async function load() {
+  const error = document.getElementById('error');
+  try {
+    const users = await api('/api/users');
+    for (const u of users) {
+      const b = el('button');
+      b.type = 'button';
+      const name = u.label.replace(/^(Ms|Mr|Mrs) /, '');
+      add(b, el('span', name.charAt(0).toUpperCase(), 'avatar'), add(el('span', u.label), el('small', u.username)));
+      b.addEventListener('click', () => login(u));
+      document.getElementById(u.role === 'TEACHER' ? 'teachers' : 'students').appendChild(b);
+    }
+  } catch (e) {
+    showError(error, 'Could not load the users. Please reload the page.');
+  }
+}
+load();
+</script>
+</body>
+</html>
