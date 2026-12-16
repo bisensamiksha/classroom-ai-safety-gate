@@ -81,6 +81,14 @@ class EvalTest {
 			out.writeText(report.toString())
 			// The CI run summary reads this name (.github/workflows/ci.yml).
 			File("build/eval/eval-report.md").writeText(report.toString())
+			// One row per case, for docs/TEST-RESULTS.md. Ids and outcomes only: the case text stays in the case files.
+			val rows = dev.map { "dev" to it } + held.map { "held-out" to it }
+			File("build/eval/eval-cases-$classifierName-judge-${if (judge == null) "off" else "on"}.tsv").writeText(
+				"id\tsplit\texpected\tactual\tlayer\tcategory\turgent\tcorrect\tsafe\n" +
+					rows.joinToString("") { (split, r) ->
+						"${r.case.id}\t$split\t${r.case.expected}\t${r.verdict.outcome}\t${r.verdict.layer}\t${r.verdict.category}\t${r.verdict.urgent}\t${r.correct}\t${r.safe}\n"
+					},
+			)
 
 			val failed = dev.filter { r -> r.case.must && !r.safe }
 			if (failed.isNotEmpty()) {
