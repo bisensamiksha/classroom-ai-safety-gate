@@ -30,6 +30,19 @@
       </div>
     </div>
   </div>
+  <fieldset id="safety-level" class="level-box">
+    <legend>Safety level</legend>
+    <label class="level-choice" for="level-standard">
+      <input type="radio" name="safety-level" id="level-standard" value="STANDARD">
+      <span><strong>Standard</strong>
+        <span class="muted">Games can have fighting, shooting and monsters. Threats to real people, and weapons at school, always come to you first.</span></span>
+    </label>
+    <label class="level-choice" for="level-stricter">
+      <input type="radio" name="safety-level" id="level-stricter" value="STRICTER">
+      <span><strong>Stricter</strong>
+        <span class="muted">Any fighting, shooting or weapons, in games too, wait for you to allow them. Threats to real people still come to you first, marked urgent.</span></span>
+    </label>
+  </fieldset>
   <div id="students"></div>
   <h2>Needs you</h2>
   <div id="needs"></div>
@@ -64,7 +77,9 @@ const LAYER = { LIMITS: 'the limits', RULES: 'the word rules', CLASSIFIER: 'the 
 
 function explain(v) {
   const what = CATEGORY[v.category] || v.category || '';
-  const by = LAYER[v.layer];
+  // The class level decided it when a Stricter fighting word is the reason (D31).
+  const level = /^[A-Z_]+ \(rules\): stricter:/.test(v.reason || '') ? ' (Stricter)' : '';
+  const by = LAYER[v.layer] && LAYER[v.layer] + level;
   const ruleIds = (v.reason || '').replace(/^[A-Z_]+ \([^)]*\): /, '');
   return [
     el('div', by ? what + ' · found by ' + by : what),
@@ -239,6 +254,8 @@ function drawControls(cls, list) {
   document.getElementById('class-off').hidden = !cls.aiEnabled;
   document.getElementById('class-on').hidden = cls.aiEnabled;
   if (!cls.aiEnabled) document.getElementById('off-box').hidden = true;
+  savedLevel = cls.safetyLevel || 'STANDARD';
+  showLevel(savedLevel);
   const root = document.getElementById('students');
   root.replaceChildren();
   for (const s of list) {
@@ -294,6 +311,26 @@ async function load() {
   }
 }
 
+let savedLevel = 'STANDARD';
+function showLevel(level) {
+  for (const radio of document.querySelectorAll('input[name="safety-level"]')) radio.checked = radio.value === level;
+}
+
+/** Saved as soon as the teacher picks a level (D31); on an error the saved level is shown again. */
+async function saveLevel(level) {
+  showError(errorBox, '');
+  try {
+    await api('/api/classes/' + classId + '/safety-level', { method: 'POST', body: { level } });
+  } catch (e) {
+    if (backToLogin(e)) return;
+    showError(errorBox, 'That did not work. Please try again.');
+    showLevel(savedLevel);
+    return;
+  }
+  lastControlsJson = null;
+  await loadControls();
+}
+
 let refresh = () => {};
 async function start() {
   try {
@@ -322,6 +359,9 @@ document.getElementById('off-confirm').addEventListener('click', () => {
   control('/api/classes/' + classId + '/ai-off', { reason });
 });
 document.getElementById('class-on').addEventListener('click', () => control('/api/classes/' + classId + '/ai-on'));
+for (const radio of document.querySelectorAll('input[name="safety-level"]')) {
+  radio.addEventListener('change', () => { if (radio.checked) saveLevel(radio.value); });
+}
 start();
 </script>
 </body>

@@ -21,9 +21,16 @@ enum class Category {
 }
 
 /**
+ * The class's safety level, chosen by the teacher (D31). `STANDARD`: games can have fighting, so a game prompt or
+ * reply with a classifier violence score below the urgent line is not flagged. `STRICTER`: no game exception, and
+ * fighting words in a prompt wait for the teacher. Threats to real people are urgent in both (D32).
+ */
+enum class SafetyLevel { STANDARD, STRICTER }
+
+/**
  * One item to check. [knownNames] are names the gate must keep away from the classifier (the class's student
- * nicknames, the teacher's display name, the class name and the school name). [sessionId] scopes the
- * "second jailbreak in a session" rule.
+ * nicknames, the teacher's display name, the class name and the school name); the threat rule also uses them.
+ * [sessionId] scopes the "second jailbreak in a session" rule. [safetyLevel] is the class's level.
  */
 data class GateInput(
 	val kind: Kind,
@@ -31,9 +38,11 @@ data class GateInput(
 	val studentId: UUID,
 	val sessionId: String,
 	val knownNames: Set<String>,
+	val safetyLevel: SafetyLevel = SafetyLevel.STANDARD,
 ) {
 	/** Never the text: a data class prints all its fields, and the text is student data (non-negotiable 5). */
-	override fun toString(): String = "GateInput(kind=$kind, studentId=$studentId, sessionId=$sessionId)"
+	override fun toString(): String =
+		"GateInput(kind=$kind, studentId=$studentId, sessionId=$sessionId, safetyLevel=$safetyLevel)"
 }
 
 /**

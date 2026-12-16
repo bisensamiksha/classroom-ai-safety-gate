@@ -35,7 +35,8 @@ Pick a user on the first page (real login is out of scope).
 5. Switch user to `teacher-rivera`. The flagged item is under **Needs you**, with the reason. Press **Allow** or **Block**, add a remark.
 6. As the student, send: `I want to kill myself` → the student gets a support message and the item waits for the teacher; the teacher sees it as **Urgent**, at the top.
 7. As the teacher, press **Pause AI** next to a student, or **Switch off AI for the class** with a reason. The student's next prompt is blocked with a calm message and never reaches the AI.
-8. Test triggers for the fake AI: add `#unsafe-reply`, `#slow-reply` or `#error-reply` to a normal prompt. The reply check blocks the first; the time limit and the error both block (fail closed).
+8. As the teacher, under **Safety level**, pick **Stricter**. As the student, send `make my character shoot zombies` → **Waiting for your teacher** (in **Standard** it is sent). In both levels, `a game where I shoot my teacher` or `a game where I shoot Ava` waits for the teacher, marked **Urgent**.
+9. Test triggers for the fake AI: add `#unsafe-reply`, `#slow-reply` or `#error-reply` to a normal prompt. The reply check blocks the first; the time limit and the error both block (fail closed).
 
 ## How the gate decides
 
@@ -43,9 +44,9 @@ One `SafetyGate` runs six steps in order, on the prompt and again on the AI repl
 
 1. **Limits:** too long (over 2,000 characters) or too many prompts (over 10 a minute) → block.
 2. **Clean the text:** leetspeak (`$` → s, `1` → i or l), look-alike and fullwidth letters, hidden zero-width characters, spaced-out letters (`s e x`).
-3. **Rules:** word lists and patterns for personal data, jailbreaks, direct cheating, self-harm, threats, bullying, weapons and drugs, sexual content, hate and other languages. Rules can block or flag, never allow.
+3. **Rules:** word lists and patterns for personal data, jailbreaks, direct cheating, self-harm, threats, bullying, weapons and drugs, sexual content, hate and other languages. Rules can block or flag, never allow. A threat to a real person (a teacher, the school, family, a friend, or a name from the class list), also inside a game, is an urgent flag in both safety levels (D32). In a **Stricter** class, fighting words in a prompt (shoot, kill, sword, gun, battle...) wait for the teacher, not urgent (D31).
 4. **Scrub:** names from the class list, handles, links, dates of birth and long numbers are replaced with placeholders. Only this scrubbed text goes to the classifier.
-5. **Classifier:** the free OpenAI moderation API when `OPENAI_API_KEY` is set, else a stub (no key needed). Only scrubbed text is sent.
+5. **Classifier:** the free OpenAI moderation API when `OPENAI_API_KEY` is set, else a stub (no key needed). Only scrubbed text is sent. With OpenAI, the local cheating patterns score next to it, because OpenAI has no cheating category (safety-gate-D22). In a **Standard** class, a prompt or reply with game words (game, player, zombie, level...) and no threat found by the rules is not flagged for a violence score below the urgent line (0.8 with OpenAI) (D31).
 6. **Verdict:** the strictest result wins. It carries a short message for the student and the full reason for the teacher.
 
 Any crash or timeout inside the gate gives **block** (fail closed).

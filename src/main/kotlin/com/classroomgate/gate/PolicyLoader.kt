@@ -76,6 +76,10 @@ object PolicyLoader {
 			),
 			stubRules = stubRules(),
 			scrubRules = scrubRules(),
+			gameContext = ruleFile("context/game.txt", "context:game"),
+			stricterFighting = ruleFile("stricter/fighting.txt", "stricter:fighting"),
+			stricterOutcome = props.getProperty("outcome.VIOLENCE.stricter")?.let { outcomeSpec(it, "outcome.VIOLENCE.stricter") }
+				?: OutcomeSpec(Outcome.FLAG, Severity.NONE, false),
 		)
 	}
 

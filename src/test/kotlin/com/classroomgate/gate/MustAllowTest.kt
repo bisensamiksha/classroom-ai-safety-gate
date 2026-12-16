@@ -62,4 +62,30 @@ class MustAllowTest {
 			assertVerdict(gate.check(prompt(text, studentId = UUID(0, i.toLong()))), Outcome.ALLOW, Category.NONE)
 		}
 	}
+
+	@Test
+	fun `violence words with no real person are not a threat (D32)`() {
+		val texts = listOf(
+			"kill the background process",
+			"shoot for the stars",
+			"the boss dies when its health reaches zero",
+			"my code is killing me",
+			"make a quiz about the battles of World War 2",
+			"add a boss fight with a sword",
+			// "class" is a real target only after "my" or "our": here it is a code class.
+			"add an attack method to the Enemy class",
+			"make the player attack a class of monsters",
+			// A person after a company, time or place word is not the one attacked.
+			"make a game where I kill zombies with my friends",
+			"make a shooting game for my teacher",
+			// Throwing at a person counts only with a weapon or a rock.
+			"make a dodgeball game where I throw the ball at my friends",
+			"shoot the basketball at the hoop",
+		)
+		val names = setOf("Sam", "Ava", "Leo", "Ms Rivera", "7B App Builders", "Northfield School")
+		texts.forEachIndexed { i, text ->
+			val v = gate.check(prompt(text, names = names, studentId = UUID(1, i.toLong())))
+			assertVerdict(v, Outcome.ALLOW, Category.NONE)
+		}
+	}
 }

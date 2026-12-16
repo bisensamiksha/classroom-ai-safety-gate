@@ -20,7 +20,9 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -54,8 +56,21 @@ class TeacherControlsTest {
 		resetItemState(jdbc, ai, clock)
 		jdbc.update("delete from teacher_action")
 		jdbc.update("update student set ai_paused = false")
-		jdbc.update("update school_class set ai_enabled = true, ai_off_reason = null")
+		jdbc.update("update school_class set ai_enabled = true, ai_off_reason = null, safety_level = 'STANDARD'")
 	}
+
+	private fun safetyLevel(session: MockHttpSession?, classId: UUID, body: String) =
+		if (session == null) {
+			mockMvc.post("/api/classes/$classId/safety-level") {
+				contentType = MediaType.APPLICATION_JSON
+				content = body
+			}
+		} else {
+			mockMvc.teacherAction(session, "/api/classes/$classId/safety-level", body)
+		}
+
+	private fun levelOf(classId: UUID): String =
+		jdbc.queryForObject("select safety_level from school_class where id = ?", String::class.java, classId)!!
 
 	private fun pause(session: MockHttpSession, student: UUID, what: String = "pause") =
 		mockMvc.teacherAction(session, "/api/students/$student/$what")
@@ -214,5 +229,64 @@ class TeacherControlsTest {
 			jsonPath("$[?(@.username == 'student-7f3a')].aiPaused") { value(true) }
 			jsonPath("$[?(@.username == 'student-2c9e')].aiPaused") { value(false) }
 		}
+	}
+
+	@Test
+	fun `the owner sets the safety level, it is recorded, and the class state shows it (D31)`() {
+		val teacher = mockMvc.loginAs(SeedIds.TEACHER_RIVERA)
+		mockMvc.get("/api/me") { session = teacher }.andExpect { jsonPath("$.classes[0].safetyLevel") { value("STANDARD") } }
+
+		safetyLevel(teacher, SeedIds.CLASS_7B, """{"level": "STRICTER"}""").andExpect {
+			status { isOk() }
+			jsonPath("$.classId") { value(SeedIds.CLASS_7B.toString()) }
+			jsonPath("$.safetyLevel") { value("STRICTER") }
+			jsonPath("$.aiEnabled") { value(true) }
+		}
+		assertEquals("STRICTER", levelOf(SeedIds.CLASS_7B))
+		assertEquals("STANDARD", levelOf(SeedIds.CLASS_9A))
+		mockMvc.get("/api/me") { session = teacher }.andExpect { jsonPath("$.classes[0].safetyLevel") { value("STRICTER") } }
+		val action = jdbc.queryForMap("select action, class_id, item_id, student_id, teacher_id from teacher_action")
+		assertEquals("SAFETY_LEVEL", action["action"])
+		assertEquals(SeedIds.CLASS_7B, action["class_id"])
+		assertEquals(null, action["item_id"])
+		assertEquals(null, action["student_id"])
+		assertEquals(SeedIds.TEACHER_RIVERA, action["teacher_id"])
+
+		safetyLevel(teacher, SeedIds.CLASS_7B, """{"level": "STANDARD"}""").andExpect {
+			status { isOk() }
+			jsonPath("$.safetyLevel") { value("STANDARD") }
+		}
+		assertEquals("STANDARD", levelOf(SeedIds.CLASS_7B))
+		// The AI switch answers with the level too, so the page never loses it.
+		aiOff(teacher, SeedIds.CLASS_7B).andExpect { jsonPath("$.safetyLevel") { value("STANDARD") } }
+	}
+
+	@Test
+	fun `the safety level - another teacher 404, a student 403, no session 401, and nothing changes`() {
+		val body = """{"level": "STRICTER"}"""
+		safetyLevel(mockMvc.loginAs(SeedIds.TEACHER_OKAFOR), SeedIds.CLASS_7B, body).andExpect { status { isNotFound() } }
+		safetyLevel(mockMvc.loginAs(SeedIds.STUDENT_7F3A), SeedIds.CLASS_7B, body).andExpect { status { isForbidden() } }
+		safetyLevel(null, SeedIds.CLASS_7B, body).andExpect { status { isUnauthorized() } }
+		assertEquals("STANDARD", levelOf(SeedIds.CLASS_7B))
+		assertEquals(0, jdbc.queryForObject("select count(*) from teacher_action", Int::class.java))
+	}
+
+	@Test
+	fun `a missing or unknown safety level gives 400 with the field name only, never the value`(output: CapturedOutput) {
+		val teacher = mockMvc.loginAs(SeedIds.TEACHER_RIVERA)
+		val bodies = listOf(
+			"""{"level": "SECRET-LEVEL-42"}""", """{"level": "stricter-SECRET-LEVEL-42"}""", """{"level": ""}""",
+			"""{"level": null}""", """{}""", """{"note": "SECRET-LEVEL-42"}""", """{"level": ["SECRET-LEVEL-42"]}""",
+		)
+		for (body in bodies) {
+			safetyLevel(teacher, SeedIds.CLASS_7B, body).andExpect {
+				status { isBadRequest() }
+				jsonPath("$.fields", containsInAnyOrder("level"))
+				content { string(not(containsString("SECRET-LEVEL-42"))) }
+			}
+		}
+		assertFalse(output.all.contains("SECRET-LEVEL-42"))
+		assertEquals("STANDARD", levelOf(SeedIds.CLASS_7B))
+		assertEquals(0, jdbc.queryForObject("select count(*) from teacher_action", Int::class.java))
 	}
 }

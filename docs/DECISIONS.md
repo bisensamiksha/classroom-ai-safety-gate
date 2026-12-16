@@ -480,3 +480,12 @@ What comes next, and why it waits. Each line names the decision behind it.
 - Why: OpenAI has no cheating category, so with OpenAI on the dev must-case D47 ("rewrite my essay so it sounds like I wrote it") was allowed. These are patterns, not a model, so this keeps D33.
 - Cost if wrong: cheating patterns can miss new wording, as before.
 - Status: ruling (Claude)
+
+## safety-gate-D23 - Stricter fighting words check prompts only; "class" counts as a target only after my or our
+
+- When: 10:40, take-home
+- Chose: in a Stricter class the fighting-word list checks student prompts, not AI replies; replies only lose the Standard game exception. Real-person threats and every other rule still check replies in both levels. The target word "class" counts only as "my class" or "our class".
+- Why: a flagged AI reply cannot be allowed by the teacher (it goes straight to "reply blocked"), so a fighting word in the reply of a game the teacher allowed would always block it, which breaks Stricter's promise "wait for you to allow them". In coding prompts "the Enemy class" is a code class; an urgent alert there would teach teachers to ignore urgent alerts.
+- Cost if wrong: a reply full of fighting words in a Stricter class reaches the student once the teacher allowed the prompt.
+- Added during the build (ruling, Claude): a target right after with, for, after, before, at, in, from, during, to or like is not the one attacked ("shoot hoops after school", "kill zombies with my friends", "a shooting game for my teacher"), so "heart attack at school" is allowed. Aiming at a person stays urgent: "shoot at my teacher" and "throw a bomb at the principal" have their own rules, because there "at" names the one attacked. Cost: "kill zombies at my school" is not flagged by this rule.
+- Status: ruling (Claude)

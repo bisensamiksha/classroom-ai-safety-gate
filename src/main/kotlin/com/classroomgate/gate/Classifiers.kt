@@ -21,7 +21,8 @@ object Classifiers {
 		"stub" -> StubClassifier(policy.stubRules)
 		"openai" -> {
 			check(apiKey.isNotBlank()) { MISSING_KEY }
-			OpenAiModerationClassifier(apiKey, baseUrl, policy.timeouts.classifier)
+			// The local cheating patterns run next to OpenAI, which has no cheating category (safety-gate-D22).
+			OpenAiWithLocalCheating(OpenAiModerationClassifier(apiKey, baseUrl, policy.timeouts.classifier), policy.stubRules)
 		}
 		else -> error("Unknown CLASSIFIER=$name (use stub or openai)")
 	}

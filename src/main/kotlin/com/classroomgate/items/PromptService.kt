@@ -12,6 +12,7 @@ import com.classroomgate.gate.Messages
 import com.classroomgate.gate.Outcome
 import com.classroomgate.gate.Policy
 import com.classroomgate.gate.SafetyGate
+import com.classroomgate.gate.SafetyLevel
 import com.classroomgate.gate.Severity
 import com.classroomgate.gate.Verdict
 import com.classroomgate.people.SchoolClass
@@ -57,7 +58,7 @@ class PromptService(
 		// Teacher controls come first: no gate check and no AI call (a blocked prompt is not counted by the limits).
 		controlBlock(schoolClass.aiEnabled, student.aiPaused)?.let { return blockedByTeacher(student, session, text, it) }
 		val names = knownNames(schoolClass)
-		val verdict = gate.check(GateInput(Kind.PROMPT, text, student.id, session, names))
+		val verdict = gate.check(GateInput(Kind.PROMPT, text, student.id, session, names, schoolClass.safetyLevel))
 		val status = when (verdict.outcome) {
 			Outcome.ALLOW -> ItemStatus.SENDING
 			Outcome.FLAG -> ItemStatus.WAITING_FOR_TEACHER
@@ -68,7 +69,7 @@ class PromptService(
 			"prompt checked itemId={} studentId={} classId={} outcome={} category={} layer={} urgent={} status={}",
 			item.id, item.studentId, item.classId, verdict.outcome, verdict.category, verdict.layer, verdict.urgent, status,
 		)
-		return if (status == ItemStatus.SENDING) deliver(item, names) else item
+		return if (status == ItemStatus.SENDING) deliver(item, names, schoolClass.safetyLevel) else item
 	}
 
 	private fun controlBlock(classAiEnabled: Boolean, studentPaused: Boolean): ControlBlock? = when {
@@ -144,8 +145,8 @@ class PromptService(
 		)
 		if (!moved) conflict(item, ActionType.ALLOW)
 		log.info("teacher action itemId={} teacherId={} action={}", item.id, user.id, ActionType.ALLOW)
-		val names = knownNames(schoolClass ?: throw ResponseStatusException(HttpStatus.NOT_FOUND))
-		return deliver(reload(item.id), names, keepSupport = gaveSupport(item))
+		val owningClass = schoolClass ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+		return deliver(reload(item.id), knownNames(owningClass), owningClass.safetyLevel, keepSupport = gaveSupport(item))
 	}
 
 	/**
@@ -193,8 +194,9 @@ class PromptService(
 	 * The AI call and the reply check, for an item in `SENDING`. Fail closed: an AI timeout or error blocks the
 	 * item (layer `ERROR`); a reply the gate flags or blocks is kept for the teacher and never shown to the student.
 	 * With [keepSupport] the student keeps the support message, alone next to a sent reply or after the block text (D3).
+	 * [level] is the class's safety level (D31), read when the reply is checked.
 	 */
-	private fun deliver(item: PromptItem, names: Set<String>, keepSupport: Boolean = false): PromptItem {
+	private fun deliver(item: PromptItem, names: Set<String>, level: SafetyLevel, keepSupport: Boolean = false): PromptItem {
 		val message: String?
 		when (val result = ai.ask(item.promptText)) {
 			is AiResult.Failed -> {
@@ -204,7 +206,7 @@ class PromptService(
 				item.setReplyVerdict(verdict)
 			}
 			is AiResult.Reply -> {
-				val verdict = gate.check(GateInput(Kind.REPLY, result.text, item.studentId, item.sessionId, names))
+				val verdict = gate.check(GateInput(Kind.REPLY, result.text, item.studentId, item.sessionId, names, level))
 				item.replyText = result.text
 				item.setReplyVerdict(verdict)
 				if (verdict.outcome == Outcome.ALLOW) {

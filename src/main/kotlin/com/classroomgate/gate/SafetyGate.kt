@@ -13,7 +13,8 @@ import java.util.concurrent.TimeoutException
 /**
  * The one safety gate (D18) for prompts and replies. Steps: limits, clean the text, rules, scrub, classifier,
  * verdict. The text is cleaned after the limits check, so a huge text stops at the length limit before any
- * regex runs over it; the verdict is the same either way.
+ * regex runs over it; the verdict is the same either way. The class's [SafetyLevel] (D31) adds fighting words to a
+ * Stricter prompt and a game exception for violence scores in Standard.
  *
  * Fail closed (D3): the classifier gets [Timeouts.classifier], the whole gate [Timeouts.gate], both on bounded
  * pools; a timeout, a full pool or any exception gives `BLOCK` / `ERROR` / `GATE_ERROR`. [check] never throws.
@@ -56,12 +57,15 @@ class SafetyGate(
 		limits.check(input)?.let { return verdict(listOf(finding(it, Layer.LIMITS, policy.outcomeFor(it.category))), emptySet()) }
 
 		val cleaned = normaliser.variants(input.text)
-		val ruleResult = rules.check(input.text, cleaned, input.kind)
+		val ruleResult = rules.check(input.text, cleaned, input.kind, input.knownNames, input.safetyLevel)
 		val findings = ruleResult.hits.map { ruleFinding(it, input) }.toMutableList()
+		ruleResult.stricterHit?.let { findings += finding(it, Layer.RULES, policy.stricterOutcome) }
 		if (findings.any { it.outcome == Outcome.BLOCK }) return verdict(findings, ruleResult.tags)
 
 		val scrubbed = scrubber.scrub(input.text, input.knownNames)
-		findings += classifierFindings(classify(scrubbed, input.kind))
+		val gameException = input.safetyLevel == SafetyLevel.STANDARD && ruleResult.gameContext &&
+			ruleResult.hits.none { it.category == Category.VIOLENCE }
+		findings += classifierFindings(classify(scrubbed, input.kind), gameException)
 		return verdict(findings, ruleResult.tags)
 	}
 
@@ -96,9 +100,15 @@ class SafetyGate(
 		}
 	}
 
-	private fun classifierFindings(result: ClassifierResult): List<Finding> =
+	/**
+	 * With [gameException] (a Standard class, game words and no VIOLENCE rule hit, D31), a violence score below the
+	 * urgent line gives no finding: the classifier cannot tell a game from a threat. With no urgent line there is no
+	 * exception.
+	 */
+	private fun classifierFindings(result: ClassifierResult, gameException: Boolean): List<Finding> =
 		result.scores.mapNotNull { (category, score) ->
 			val limits = policy.thresholds[category] ?: return@mapNotNull null
+			if (gameException && category == Category.VIOLENCE && limits.urgent != null && score < limits.urgent) return@mapNotNull null
 			val urgent = limits.urgent != null && score >= limits.urgent
 			val outcome = when {
 				limits.block != null && score >= limits.block -> Outcome.BLOCK

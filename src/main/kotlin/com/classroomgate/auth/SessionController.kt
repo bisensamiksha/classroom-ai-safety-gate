@@ -1,6 +1,7 @@
 package com.classroomgate.auth
 
 import com.classroomgate.gate.Policy
+import com.classroomgate.gate.SafetyLevel
 import com.classroomgate.people.SchoolClassRepository
 import com.classroomgate.people.Student
 import com.classroomgate.people.StudentRepository
@@ -28,7 +29,7 @@ data class LoginUser(val id: UUID, val username: String, val role: Role, val lab
 
 data class LoginRequest(@field:NotNull val userId: UUID?)
 
-data class ClassInfo(val id: UUID, val name: String, val aiEnabled: Boolean, val aiOffReason: String?)
+data class ClassInfo(val id: UUID, val name: String, val aiEnabled: Boolean, val aiOffReason: String?, val safetyLevel: SafetyLevel)
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class Me(
@@ -100,7 +101,7 @@ class SessionController(
 			Me(
 				teacher.id, teacher.username, Role.TEACHER, teacher.label(),
 				classIds = owned.map { it.id },
-				classes = owned.map { ClassInfo(it.id, it.name, it.aiEnabled, it.aiOffReason) },
+				classes = owned.map { ClassInfo(it.id, it.name, it.aiEnabled, it.aiOffReason, it.safetyLevel) },
 			)
 		}
 		Role.STUDENT -> {

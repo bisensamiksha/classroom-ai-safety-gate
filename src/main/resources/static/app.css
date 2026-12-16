@@ -37,4 +37,12 @@ pre { background: #f0f1f3; border: 1px solid #d0d4da; border-radius: 6px; paddin
 .chip.tag { background: #eef; color: #223; border-color: #99a; font-weight: 400; }
 .remark { border-left: 4px solid #1f3a5f; padding: 4px 8px; margin: 4px 0; background: #eef3fa; }
 .remark-box { margin-top: 8px; }
+.level-box { background: #fff; border: 1px solid #d0d4da; border-radius: 8px; padding: 4px 12px 8px; margin: 12px 0; }
+.level-box legend { font-weight: 600; padding: 0 4px; }
+.level-choice { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 10px 8px; border-radius: 6px; cursor: pointer; }
+.level-choice + .level-choice { border-top: 1px solid #e3e6ea; }
+.level-choice:has(input:checked) { background: #eef3fa; }
+.level-choice input { flex: none; width: 28px; height: 28px; margin: 0; accent-color: #1f3a5f; cursor: pointer; }
+.level-choice input:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+.level-choice strong, .level-choice .muted { display: block; }
 @media (max-width: 480px) { html { font-size: 17px; } .users { grid-template-columns: 1fr; } }

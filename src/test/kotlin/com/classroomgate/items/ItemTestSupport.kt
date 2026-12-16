@@ -64,11 +64,16 @@ class CountingAiProvider(private val delegate: AiProvider) : AiProvider {
 
 fun MutableClock.passRateWindow() = advance(Duration.ofMinutes(2))
 
-/** The reset each item test runs before each test: empty the items, move past the rate-limit window, zero the AI count. */
+/**
+ * The reset each item test runs before each test: empty the items, set every class back to Standard, move past the
+ * rate-limit window, zero the AI count.
+ */
 fun resetItemState(jdbc: JdbcTemplate, ai: CountingAiProvider, clock: MutableClock) {
 	jdbc.update("delete from prompt_item")
 	// Pause and AI-off actions have no item, so the cascade from prompt_item does not remove them.
 	jdbc.update("delete from teacher_action")
+	// A test that sets a class to Stricter must not change the next test's gate.
+	jdbc.update("update school_class set safety_level = 'STANDARD'")
 	clock.passRateWindow()
 	ai.reset()
 }

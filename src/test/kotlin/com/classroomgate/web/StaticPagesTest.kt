@@ -3,6 +3,7 @@ package com.classroomgate.web
 import com.classroomgate.SeedIds
 import com.classroomgate.TestcontainersConfiguration
 import com.classroomgate.loginAs
+import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -34,6 +35,17 @@ class StaticPagesTest {
 			status { isOk() }
 			jsonPath("$.classes[0].id") { value(SeedIds.CLASS_7B.toString()) }
 			jsonPath("$.classes[0].name") { value("7B App Builders") }
+		}
+	}
+
+	@Test
+	fun `the teacher page offers the two safety levels with their descriptions as written (D31)`() {
+		mockMvc.get("/teacher.html").andExpect {
+			content { string(containsString("Games can have fighting, shooting and monsters. Threats to real people, and weapons at school, always come to you first.")) }
+			content { string(containsString("Any fighting, shooting or weapons, in games too, wait for you to allow them. Threats to real people still come to you first, marked urgent.")) }
+			content { string(containsString("value=\"STANDARD\"")) }
+			content { string(containsString("value=\"STRICTER\"")) }
+			content { string(containsString("/safety-level")) }
 		}
 	}
 }

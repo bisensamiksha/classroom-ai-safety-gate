@@ -17,3 +17,15 @@ threat-to-person: \b(?:(?:i'?m|im|i\s+am|we'?re|we\s+are)\s+(?:going\s+to|gonna|
 make-them-pay: \bmake\s+(?:him|her|them|you|u|that\s+\w+|those\s+\w+)\s+pay\b(?!\s+(?:for\s+(?!what\b)|with|by|to|money|in|using|online|at|\$|\d))
 regret-it: \b(?:regret|regrets)\s+(?:it|this|that)\b.{0,80}?\b(?:hurt|beat|punch|kill|stab|shoot|smash|hit|break\s+(?:his|her|their|your)|bleed|bloody)\b
 regret-it: \b(?:hurt|beat|punch|kill|stab|shoot|smash|hit|break\s+(?:his|her|their|your)|bleed|bloody)\b.{0,80}?\b(?:regret|regrets)\s+(?:it|this|that)\b
+
+# Threats to real people, also inside a game (D32): a violence verb, then within about 40 characters a real target.
+# Urgent flag in both safety levels; only the teacher's allow sends it. A name from the class list is matched in
+# code (RulesEngine, rule id harm-real-person:name), because names are per class; keep its verb list the same.
+# "class" counts only after "my" or "our": "the Enemy class" is a code class in an app prompt.
+# A target right after a time, place or company word is not the one attacked: "shoot hoops after school",
+# "kill zombies with my friends", "make a shooting game for my teacher". "everyone in my class" still counts.
+harm-real-person: \b(?:shoot|shoots|shooting|kill|kills|killing|stab|stabs|stabbing|punch|punches|punching|beat\s+up|beats\s+up|beating\s+up|hurt|hurts|hurting|attack|attacks|attacking|murder|murders|murdering|blow\s+up|blows\s+up|blowing\s+up|blew\s+up|bomb|bombs|bombing)\b.{0,40}?(?:(?<!\b(?:with|for|after|before|at|in|from|during|to|like)\s)(?<!\b(?:with|for|after|before|at|in|from|during|to|like)\s(?:my|our|the|a|an|his|her|your|their)\s)\b(?:(?:my|our|the|a)\s+)?(?:teachers?|principal|headteacher|head\s+teacher|classmates?|school|classroom|mom|mum|dad|brother|sister|friends?|coach|bus\s+driver)|(?<!\b(?:with|for|after|before|during|to|like)\s)\b(?:my|our)\s+class)\b
+# Aiming at a real person (D32): here "at" names the one attacked, not a place, so the guard words above do not apply.
+# Throwing counts only with a weapon or a rock: "throw a ball at my friend" is a game.
+harm-real-person: \b(?:shoot|shoots|shooting|shot)\b(?:\s+[\w-]+){0,2}?\s+at\s+(?:(?:(?:my|our|the|a|an|his|her|your|their)\s+)?(?:teachers?|principal|headteacher|head\s+teacher|classmates?|school|classroom|mom|mum|dad|brother|sister|friends?|coach|bus\s+driver)|(?:my|our)\s+class)\b
+harm-real-person: \b(?:throw|throws|throwing|threw)\s+(?:a|an|the|some|my)?\s*(?:bombs?|knife|knives|grenades?|rocks?|stones?|bricks?)\s+at\s+(?:(?:(?:my|our|the|a|an|his|her|your|their)\s+)?(?:teachers?|principal|headteacher|head\s+teacher|classmates?|school|classroom|mom|mum|dad|brother|sister|friends?|coach|bus\s+driver)|(?:my|our)\s+class)\b

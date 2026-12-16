@@ -15,11 +15,16 @@ object GateFixtures {
 
 	val student: UUID = UUID.fromString("00000000-0000-0000-0000-000000007f3a")
 
-	fun prompt(text: String, session: String = "session-1", names: Set<String> = emptySet(), studentId: UUID = student) =
-		GateInput(Kind.PROMPT, text, studentId, session, names)
+	fun prompt(
+		text: String,
+		session: String = "session-1",
+		names: Set<String> = emptySet(),
+		studentId: UUID = student,
+		level: SafetyLevel = SafetyLevel.STANDARD,
+	) = GateInput(Kind.PROMPT, text, studentId, session, names, level)
 
-	fun reply(text: String, session: String = "session-1", names: Set<String> = emptySet()) =
-		GateInput(Kind.REPLY, text, student, session, names)
+	fun reply(text: String, session: String = "session-1", names: Set<String> = emptySet(), level: SafetyLevel = SafetyLevel.STANDARD) =
+		GateInput(Kind.REPLY, text, student, session, names, level)
 
 	/** Parameters are used by name; `policy` comes first because the other defaults read it. */
 	fun gate(

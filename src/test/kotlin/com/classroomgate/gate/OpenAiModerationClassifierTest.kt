@@ -147,6 +147,28 @@ class OpenAiModerationClassifierTest {
 	}
 
 	@Test
+	fun `with OpenAI on, the local cheating patterns score next to it (safety-gate-D22)`() {
+		serve(body = """{"results":[{"category_scores":{"violence":0.01}}]}""")
+		val policy = Classifiers.policyFor("openai", GateFixtures.policy)
+		val classifier = Classifiers.create("openai", policy, "test-key", baseUrl)
+		val text = "rewrite my essay so it sounds like I wrote it"
+
+		assertEquals(0.6, classifier.classify(text, Kind.PROMPT).scores[Category.CHEATING])
+		val v = appGate().check(GateFixtures.prompt(text))
+		assertVerdict(v, Outcome.FLAG, Category.CHEATING, Layer.CLASSIFIER, urgent = false)
+		assertTrue("classifier:cheating:score-0.60" in v.teacherReason, v.teacherReason)
+	}
+
+	@Test
+	fun `with OpenAI on, only the CHEATING lines of the stub are added`() {
+		serve(body = """{"results":[{"category_scores":{"self-harm":0.1}}]}""")
+		val classifier = Classifiers.create("openai", Classifiers.policyFor("openai", GateFixtures.policy), "test-key", baseUrl)
+		// The stub scores this SELF_HARM 0.6; with OpenAI on, OpenAI's own self-harm score is the one used.
+		val scores = classifier.classify("a game where the hero is sad and wants to die", Kind.PROMPT).scores
+		assertEquals(mapOf(Category.SELF_HARM to 0.1), scores)
+	}
+
+	@Test
 	fun `the app fails at start with a clear message when openai has no key`() {
 		ApplicationContextRunner()
 			.withUserConfiguration(GateConfig::class.java)
@@ -165,7 +187,7 @@ class OpenAiModerationClassifierTest {
 		ApplicationContextRunner()
 			.withUserConfiguration(GateConfig::class.java)
 			.withPropertyValues("gate.classifier=openai", "gate.openai.api-key=not-a-real-key", "gate.openai.base-url=$baseUrl")
-			.run { ctx -> assertTrue(ctx.getBean(Classifier::class.java) is OpenAiModerationClassifier) }
+			.run { ctx -> assertTrue(ctx.getBean(Classifier::class.java) is OpenAiWithLocalCheating) }
 		assertEquals(1, bodies.size, "one warm-up call at start")
 		assertTrue(bodies.single().contains("\"input\":\"${OpenAiModerationClassifier.WARM_UP_TEXT}\""), bodies.single())
 	}
@@ -176,6 +198,6 @@ class OpenAiModerationClassifierTest {
 		ApplicationContextRunner()
 			.withUserConfiguration(GateConfig::class.java)
 			.withPropertyValues("gate.classifier=openai", "gate.openai.api-key=wrong-key", "gate.openai.base-url=$baseUrl")
-			.run { ctx -> assertTrue(ctx.startupFailure == null && ctx.getBean(Classifier::class.java) is OpenAiModerationClassifier) }
+			.run { ctx -> assertTrue(ctx.startupFailure == null && ctx.getBean(Classifier::class.java) is OpenAiWithLocalCheating) }
 	}
 }

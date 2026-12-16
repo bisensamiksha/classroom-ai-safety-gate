@@ -1,7 +1,10 @@
 package com.classroomgate.people
 
+import com.classroomgate.gate.SafetyLevel
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 import org.springframework.data.jpa.repository.JpaRepository
@@ -29,6 +32,11 @@ class SchoolClass(
 	/** Teacher-written text: never log it. Null while AI is on. */
 	@Column(name = "ai_off_reason")
 	var aiOffReason: String? = null,
+
+	/** Set by the teacher (D31): Standard (the default) or Stricter. The gate checks prompts and replies with it. */
+	@Enumerated(EnumType.STRING)
+	@Column(name = "safety_level", nullable = false)
+	var safetyLevel: SafetyLevel = SafetyLevel.STANDARD,
 )
 
 interface SchoolClassRepository : JpaRepository<SchoolClass, UUID> {

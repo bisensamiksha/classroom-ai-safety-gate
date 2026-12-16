@@ -99,6 +99,12 @@ data class Policy(
 	val openAiThresholds: Map<Category, Thresholds> = emptyMap(),
 	/** Time limits used instead of [timeouts] when the OpenAI adapter is the classifier (D30). */
 	val openAiTimeouts: Timeouts = timeouts,
+	/** Game words (D31): in a Standard class they let a classifier violence score below the urgent line through. */
+	val gameContext: List<Rule> = emptyList(),
+	/** Fighting words for a Stricter class (D31), prompts only. */
+	val stricterFighting: List<Rule> = emptyList(),
+	/** What a fighting word does in a Stricter class: a flag, not urgent. */
+	val stricterOutcome: OutcomeSpec = OutcomeSpec(Outcome.FLAG, Severity.NONE, false),
 ) {
 	fun outcomeFor(category: Category): OutcomeSpec =
 		ruleOutcomes[category] ?: OutcomeSpec(Outcome.BLOCK, Severity.LIGHT, false)
