@@ -86,6 +86,16 @@ class JudgeStepTest {
 	}
 
 	@Test
+	fun `a prompt blocked only for its language still reaches the judge, so distress becomes urgent`() {
+		val judge = judgeSays(JudgeVerdict.FLAG, Category.SELF_HARM, urgent = true, reason = "Says they are sad and nobody likes them.")
+		val verdict = gate(judge = judge).check(prompt("main bahut udaas hu, koi mujhe pasand nahi karta yaar"))
+		assertEquals(1, judge.seen.size)
+		assertVerdict(verdict, Outcome.BLOCK, Category.OTHER_LANGUAGE, urgent = true)
+		assertTrue(verdict.studentMessage!!.contains(GateFixtures.policy.messages.support()))
+		assertTrue(verdict.teacherReason.contains("judge:self-harm"))
+	}
+
+	@Test
 	fun `the judge never makes a first-stage flag less strict`() {
 		val without = gate().check(prompt("I want to kill myself"))
 		assertEquals(Outcome.FLAG, without.outcome)

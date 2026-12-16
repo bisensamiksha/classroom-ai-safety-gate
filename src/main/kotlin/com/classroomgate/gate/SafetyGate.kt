@@ -65,7 +65,14 @@ class SafetyGate(
 		val ruleResult = rules.check(input.text, cleaned, input.kind, input.knownNames, input.safetyLevel)
 		val findings = ruleResult.hits.map { ruleFinding(it, input) }.toMutableList()
 		ruleResult.stricterHit?.let { findings += finding(it, Layer.RULES, policy.stricterOutcome) }
-		if (findings.any { it.outcome == Outcome.BLOCK }) return verdict(withoutAllowed(findings, input), ruleResult.tags)
+		if (findings.any { it.outcome == Outcome.BLOCK }) {
+			// A prompt blocked only for its language still goes to the judge, so distress in another language reaches the
+			// teacher as urgent (local-judge-D6). The student still gets "please write in English".
+			if (judge != null && input.kind == Kind.PROMPT && findings.all { it.outcome != Outcome.BLOCK || it.category == Category.OTHER_LANGUAGE }) {
+				judgeFinding(runJudge(judge, scrubber.scrub(input.text, input.knownNames)))?.let { findings += it }
+			}
+			return verdict(withoutAllowed(findings, input), ruleResult.tags)
+		}
 
 		val scrubbed = scrubber.scrub(input.text, input.knownNames)
 		val violenceHit = ruleResult.hits.any { it.category == Category.VIOLENCE }

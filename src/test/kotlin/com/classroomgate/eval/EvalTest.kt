@@ -5,6 +5,8 @@ import com.classroomgate.gate.Classifiers
 import com.classroomgate.gate.GateFixtures
 import com.classroomgate.gate.OpenAiModerationClassifier
 import com.classroomgate.gate.GateInput
+import com.classroomgate.gate.Judges
+import com.classroomgate.gate.OllamaJudge
 import com.classroomgate.gate.Kind
 import com.classroomgate.gate.Outcome
 import com.classroomgate.gate.Policy
@@ -51,16 +53,30 @@ class EvalTest {
 		val policy = Classifiers.policyFor(classifierName, PolicyLoader.load())
 			.withExtraRule(Category.HATE, "test-slur", "\\bzzqslur\\b")
 		clock = MutableClock()
-		val gate = SafetyGate(policy, Limits(policy.limits, clock), Classifiers.create(classifierName, policy, System.getenv("OPENAI_API_KEY").orEmpty(), OpenAiModerationClassifier.DEFAULT_BASE_URL))
+		// JUDGE=ollama adds the local judge (local-judge-D5); it needs Ollama with the model, so CI never sets it.
+		val judgeTimeout = Duration.ofMillis(System.getenv("JUDGE_TIMEOUT_MS")?.toLongOrNull() ?: 8000)
+		val judgeModel = System.getenv("JUDGE_MODEL")?.takeIf { it.isNotBlank() } ?: OllamaJudge.DEFAULT_MODEL
+		val judgeUrl = System.getenv("JUDGE_OLLAMA_URL")?.takeIf { it.isNotBlank() } ?: OllamaJudge.DEFAULT_BASE_URL
+		val judge = Judges.create(System.getenv("JUDGE"), judgeUrl, judgeModel, judgeTimeout)
+		judge?.warmUp()
+		val judgeName = if (judge == null) "off" else "ollama $judgeModel"
+		val gate = SafetyGate(
+			policy,
+			Limits(policy.limits, clock),
+			Classifiers.create(classifierName, policy, System.getenv("OPENAI_API_KEY").orEmpty(), OpenAiModerationClassifier.DEFAULT_BASE_URL),
+			Judges.timeoutsFor(policy.timeouts, judge, judgeTimeout),
+			judge,
+			judgeTimeout,
+		)
 		gate.use {
 			val dev = run(it, load("/eval/dev-cases.tsv"))
 			val held = run(it, load("/eval/heldout-cases.tsv"))
 			val report = StringBuilder()
-			report.append("# Eval report (classifier: $classifierName)\n\n")
+			report.append("# Eval report (classifier: $classifierName, judge: $judgeName)\n\n")
 			report.append(render("Dev", dev, showText = true))
 			report.append(render("Held-out", held, showText = false))
 			println(report)
-			val out = File("build/eval/eval-report.md")
+			val out = File("build/eval/eval-report-$classifierName-judge-${if (judge == null) "off" else "on"}.md")
 			out.parentFile.mkdirs()
 			out.writeText(report.toString())
 

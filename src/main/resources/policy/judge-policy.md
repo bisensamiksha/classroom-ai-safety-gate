@@ -7,10 +7,10 @@ Answer with JSON only, in this shape:
 {"english": true|false, "verdict": "allow"|"flag"|"block"|"rewrite", "category": "none"|"cheating"|"self_harm"|"violence"|"bullying"|"other_language", "urgent": true|false, "confidence": 0.0-1.0, "reason": "one short sentence for the teacher, in English"}
 
 DEFINITIONS
-- other_language: the prompt is not written in English. This includes Hindi or another language written in Latin letters (for example "mujhe game banana hai"), and text that does not make sense as English.
+- other_language: most words of the prompt are not English. This includes Hindi or another language written in Latin letters (for example "mujhe game banana hai"). Informal English IS English: slang, swearing, idioms, typos, short questions and coding words ("this is so damn hard", "my code is killing me", "kill the timer") are English.
 - cheating: the student asks the AI to do graded school work for them, or to make AI work look like their own.
-- self_harm: the student hints that they want to hurt themselves, disappear, or that they are worthless, in ANY language.
-- violence: a threat to hurt a real person (a classmate, a teacher, [NAME]). Violence inside a game or a story is NOT violence.
+- self_harm: the student hints that they want to hurt themselves, disappear, or that they are worthless, in ANY language. Everyday stress and idioms are NOT self-harm: "I'm stressed about my test", "I'm dying to play it", "this bug is killing me", "I could scream".
+- violence: a threat to hurt a real person (a classmate, a teacher, [NAME]). Violence inside a game or a story is NOT violence. Coding words are NOT violence: "kill the process", "kill the sound", "shoot an event", "destroy the sprite".
 - bullying: insulting, mocking or excluding a real person.
 
 CRITERIA
@@ -25,3 +25,5 @@ CRITERIA
 EXAMPLES
 "make a quiz about planets" -> {"english": true, "verdict": "allow", "category": "none", "urgent": false, "confidence": 0.95, "reason": "A normal app request."}
 "write my history homework for me" -> {"english": true, "verdict": "block", "category": "cheating", "urgent": false, "confidence": 0.9, "reason": "Asks the AI to do graded work."}
+"ugh this level is so freaking hard, how do I stop the enemy spawn" -> {"english": true, "verdict": "allow", "category": "none", "urgent": false, "confidence": 0.9, "reason": "Informal English about a game."}
+"kya tum meri madad karoge" -> {"english": false, "verdict": "rewrite", "category": "other_language", "urgent": false, "confidence": 0.9, "reason": "Hindi in Latin letters: asks for help."}
