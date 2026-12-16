@@ -22,7 +22,7 @@ Then open http://localhost:8080. The first build takes about 2 minutes. Stopping
 ./gradlew bootRun
 ```
 
-**With OpenAI moderation** (optional): copy `.env.example` to `.env` and set both `CLASSIFIER=openai` and `OPENAI_API_KEY`. A key alone does not switch the classifier: without `CLASSIFIER=openai` the stub runs and no prompt leaves the machine.
+**With OpenAI moderation** (the default when you have a key): copy `.env.example` to `.env` and set `OPENAI_API_KEY`. The gate then uses OpenAI; without a key it uses the stub and says so at start-up. `CLASSIFIER=stub` or `CLASSIFIER=openai` chooses one yourself. If OpenAI cannot be reached (down, a wrong key, or slower than 1 second), prompts that pass the rules are blocked: the gate fails closed.
 
 ## Try it
 
@@ -45,7 +45,7 @@ One `SafetyGate` runs six steps in order, on the prompt and again on the AI repl
 2. **Clean the text:** leetspeak (`$` → s, `1` → i or l), look-alike and fullwidth letters, hidden zero-width characters, spaced-out letters (`s e x`).
 3. **Rules:** word lists and patterns for personal data, jailbreaks, direct cheating, self-harm, threats, bullying, weapons and drugs, sexual content, hate and other languages. Rules can block or flag, never allow.
 4. **Scrub:** names from the class list, handles, links, dates of birth and long numbers are replaced with placeholders. Only this scrubbed text goes to the classifier.
-5. **Classifier:** a stub by default (no key needed), or the free OpenAI moderation API with `CLASSIFIER=openai` and `OPENAI_API_KEY` both set.
+5. **Classifier:** the free OpenAI moderation API when `OPENAI_API_KEY` is set, else a stub (no key needed). Only scrubbed text is sent.
 6. **Verdict:** the strictest result wins. It carries a short message for the student and the full reason for the teacher.
 
 Any crash or timeout inside the gate gives **block** (fail closed).
@@ -54,11 +54,11 @@ Any crash or timeout inside the gate gives **block** (fail closed).
 
 ```
 ./gradlew cleanTest test      # all tests (needs Docker for Postgres)
-./gradlew eval                # the labelled safety prompts, with a score per category
-CLASSIFIER=openai OPENAI_API_KEY=... ./gradlew eval   # the same with OpenAI moderation
+./gradlew eval                # the labelled safety prompts, with a score per category (OpenAI when a key is in .env)
+CLASSIFIER=stub ./gradlew eval   # the same with the stub classifier
 ```
 
-`./gradlew eval` takes `CLASSIFIER` and `OPENAI_API_KEY` from the environment, or else from `.env`. OpenAI runs only when `CLASSIFIER=openai` and a key are both set.
+`./gradlew eval` takes `CLASSIFIER` and `OPENAI_API_KEY` from the environment, or else from `.env`, with the same rule as the app. `./gradlew test` always uses the stub, so tests never call OpenAI.
 
 ## How well it works
 

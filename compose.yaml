@@ -27,7 +27,7 @@ services:
       - 'SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/classroom_gate'
       - 'SPRING_DATASOURCE_USERNAME=classroom_gate'
       - 'SPRING_DATASOURCE_PASSWORD=local-dev-only'
-      - 'CLASSIFIER=${CLASSIFIER:-stub}'
+      - 'CLASSIFIER=${CLASSIFIER:-}'
       - 'OPENAI_API_KEY=${OPENAI_API_KEY:-}'
     ports:
       - '8080:8080'

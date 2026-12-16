@@ -334,7 +334,7 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Cost if wrong: a violent prompt with a very high score waits for the teacher instead of stopping at once; the teacher still sees it at the top.
 - Status: ruling (Claude)
 
-## safety-gate-D15 - A key alone does not switch on OpenAI
+## safety-gate-D15 - A key alone does not switch on OpenAI (replaced by D27)
 
 - When: 09:08, review fixes (group C)
 - Chose: the OpenAI adapter runs only when `CLASSIFIER=openai` and `OPENAI_API_KEY` are both set (in the environment or in `.env`). A key with `CLASSIFIER` unset still runs the stub. `./gradlew eval` now reads both from `.env` too; the process environment wins. This makes D20's "whenever `.env` holds a key" exact.
@@ -396,4 +396,13 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Chose: the tool takes text prompts only; students cannot upload pictures or files.
 - Why: Samiksha's words: "We are assuming that the tool doesn't allow picture upload for this prototype." It matches the scope agreed with the panel (SCOPE O3).
 - What it would take: a classifier that reads images (a multimodal moderation model) and the same allow, flag and block flow for uploads.
+- Status: decided (Samiksha)
+
+## D27 - OpenAI moderation by default when a key is set
+
+- When: 09:32, take-home
+- Chose: the gate uses OpenAI moderation whenever `OPENAI_API_KEY` is set (in the environment or `.env`), and the stub when it is not; `CLASSIFIER=stub` or `CLASSIFIER=openai` overrides it. The tests always use the stub. Start-up logs which classifier runs, never the key. Replaces safety-gate-D15; matches D20's "whenever .env holds a key".
+- Options: A) keep the explicit `CLASSIFIER=openai` switch (Claude's recommendation: no prompt goes out by accident); B) the key alone switches OpenAI on.
+- Why: Samiksha's words: "I think, it should use OpenAI by default always". The stub is a stand-in; the real classifier is the point of the model layer.
+- Cost: with a key, every prompt that passes the rules goes to OpenAI (scrubbed, D22). If OpenAI cannot be reached, those prompts are blocked (fail closed, D3).
 - Status: decided (Samiksha)

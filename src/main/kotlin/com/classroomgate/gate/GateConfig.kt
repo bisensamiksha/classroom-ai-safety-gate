@@ -1,14 +1,15 @@
 package com.classroomgate.gate
 
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.slf4j.LoggerFactory
 import java.time.Clock
 
 /**
- * The gate's Spring beans. The classifier is chosen by `gate.classifier` (env `CLASSIFIER`, default `stub`).
- * A value with no matching bean stops the app at startup: there is no gate without a classifier.
+ * The gate's Spring beans. The classifier is chosen by [Classifiers.resolve]: OpenAI when `OPENAI_API_KEY` is set,
+ * else the stub, unless `CLASSIFIER` names one (D27). An unknown name stops the app at startup: there is no gate
+ * without a classifier.
  */
 @Configuration(proxyBeanMethods = false)
 class GateConfig {
@@ -16,23 +17,26 @@ class GateConfig {
 	@Bean
 	fun gatePolicy(
 		@Value("\${gate.support.helpline:}") helpline: String,
-		@Value("\${gate.classifier:stub}") classifier: String,
-	): Policy = Classifiers.policyFor(classifier, PolicyLoader.load(helpline))
+		@Value("\${gate.classifier:}") classifier: String,
+		@Value("\${gate.openai.api-key:}") apiKey: String,
+	): Policy = Classifiers.policyFor(Classifiers.resolve(classifier, apiKey), PolicyLoader.load(helpline))
 
 	@Bean
 	fun gateLimits(gatePolicy: Policy): Limits = Limits(gatePolicy.limits, Clock.systemUTC())
 
 	@Bean
-	@ConditionalOnProperty(name = ["gate.classifier"], havingValue = "stub", matchIfMissing = true)
-	fun stubClassifier(gatePolicy: Policy): Classifier = StubClassifier(gatePolicy.stubRules)
-
-	@Bean
-	@ConditionalOnProperty(name = ["gate.classifier"], havingValue = "openai")
-	fun openAiClassifier(
+	fun classifier(
 		gatePolicy: Policy,
+		@Value("\${gate.classifier:}") requested: String,
 		@Value("\${gate.openai.api-key:}") apiKey: String,
 		@Value("\${gate.openai.base-url:https://api.openai.com}") baseUrl: String,
-	): Classifier = Classifiers.create("openai", gatePolicy, apiKey, baseUrl)
+	): Classifier {
+		val name = Classifiers.resolve(requested, apiKey)
+		// Says which classifier runs, never the key: a reviewer with no key sees why the stub is in use.
+		LoggerFactory.getLogger(GateConfig::class.java)
+			.info("gate classifier={} ({})", name, if (apiKey.isBlank()) "no OPENAI_API_KEY" else "OPENAI_API_KEY is set")
+		return Classifiers.create(name, gatePolicy, apiKey, baseUrl)
+	}
 
 	@Bean(destroyMethod = "close")
 	fun safetyGate(gatePolicy: Policy, gateLimits: Limits, classifier: Classifier): SafetyGate =

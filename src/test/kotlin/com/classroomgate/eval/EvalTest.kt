@@ -47,7 +47,7 @@ class EvalTest {
 	@Test
 	fun `labelled cases run through the gate`() {
 		// The placeholder slur is the only hate term the tests hold (task 3).
-		val classifierName = System.getenv("CLASSIFIER")?.takeIf { it.isNotBlank() } ?: "stub"
+		val classifierName = Classifiers.resolve(System.getenv("CLASSIFIER"), System.getenv("OPENAI_API_KEY"))
 		val policy = Classifiers.policyFor(classifierName, PolicyLoader.load())
 			.withExtraRule(Category.HATE, "test-slur", "\\bzzqslur\\b")
 		clock = MutableClock()

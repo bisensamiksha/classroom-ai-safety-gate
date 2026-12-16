@@ -1,7 +1,15 @@
 package com.classroomgate.gate
 
-/** The classifier selection shared by the app and the eval: `stub` (default) or `openai`. */
+/**
+ * The classifier selection shared by the app and the eval: `openai` when an OpenAI key is set, else `stub` (D27).
+ * `CLASSIFIER=stub` or `CLASSIFIER=openai` overrides it; the tests always set `stub`, so they never call OpenAI.
+ */
 object Classifiers {
+
+	/** Blank or `auto`: OpenAI with a key, the stub without one. Any other value is used as given. */
+	fun resolve(requested: String?, apiKey: String?): String =
+		requested?.trim()?.lowercase()?.takeUnless { it.isEmpty() || it == "auto" }
+			?: if (apiKey.isNullOrBlank()) "stub" else "openai"
 
 	const val MISSING_KEY = "CLASSIFIER=openai needs OPENAI_API_KEY in .env"
 

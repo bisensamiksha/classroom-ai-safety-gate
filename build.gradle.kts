@@ -54,6 +54,12 @@ tasks.withType<Test> {
 	useJUnitPlatform()
 }
 
+// The tests always use the stub classifier, so they never call OpenAI, even with a key in the environment or in
+// .env (the app reads .env too). The eval task below picks its classifier on its own.
+tasks.named<Test>("test") {
+	environment("CLASSIFIER", "stub")
+}
+
 tasks.register<Test>("eval") {
 	description = "Runs the labelled safety-gate cases and prints the score per category."
 	group = "verification"
@@ -68,7 +74,7 @@ tasks.register<Test>("eval") {
 	rootProject.file(".env").takeIf { it.isFile }?.reader()?.use { dotEnv.load(it) }
 	fun envOrDotEnv(name: String): String? =
 		System.getenv(name)?.takeIf { it.isNotBlank() } ?: dotEnv.getProperty(name)?.trim()?.takeIf { it.isNotBlank() }
-	environment("CLASSIFIER", envOrDotEnv("CLASSIFIER") ?: "stub")
+	environment("CLASSIFIER", envOrDotEnv("CLASSIFIER") ?: "")
 	envOrDotEnv("OPENAI_API_KEY")?.let { environment("OPENAI_API_KEY", it) }
 	testLogging {
 		showStandardStreams = true
