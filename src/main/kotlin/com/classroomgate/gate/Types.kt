@@ -31,6 +31,7 @@ enum class SafetyLevel { STANDARD, STRICTER }
  * One item to check. [knownNames] are names the gate must keep away from the classifier (the class's student
  * nicknames, the teacher's display name, the class name and the school name); the threat rule also uses them.
  * [sessionId] scopes the "second jailbreak in a session" rule. [safetyLevel] is the class's level.
+ * [teacherAllowed] is set only for the reply to the one item the teacher allowed, with that item's category (D35).
  */
 data class GateInput(
 	val kind: Kind,
@@ -39,10 +40,11 @@ data class GateInput(
 	val sessionId: String,
 	val knownNames: Set<String>,
 	val safetyLevel: SafetyLevel = SafetyLevel.STANDARD,
+	val teacherAllowed: Category? = null,
 ) {
 	/** Never the text: a data class prints all its fields, and the text is student data (non-negotiable 5). */
 	override fun toString(): String =
-		"GateInput(kind=$kind, studentId=$studentId, sessionId=$sessionId, safetyLevel=$safetyLevel)"
+		"GateInput(kind=$kind, studentId=$studentId, sessionId=$sessionId, safetyLevel=$safetyLevel, teacherAllowed=$teacherAllowed)"
 }
 
 /**

@@ -60,13 +60,24 @@ class SafetyGate(
 		val ruleResult = rules.check(input.text, cleaned, input.kind, input.knownNames, input.safetyLevel)
 		val findings = ruleResult.hits.map { ruleFinding(it, input) }.toMutableList()
 		ruleResult.stricterHit?.let { findings += finding(it, Layer.RULES, policy.stricterOutcome) }
-		if (findings.any { it.outcome == Outcome.BLOCK }) return verdict(findings, ruleResult.tags)
+		if (findings.any { it.outcome == Outcome.BLOCK }) return verdict(withoutAllowed(findings, input), ruleResult.tags)
 
 		val scrubbed = scrubber.scrub(input.text, input.knownNames)
 		val violenceHit = ruleResult.hits.any { it.category == Category.VIOLENCE }
 		val gameException = input.safetyLevel == SafetyLevel.STANDARD && ruleResult.gameContext && !violenceHit
 		findings += classifierFindings(classify(scrubbed, input.kind), gameException, teacherDecides = violenceHit)
-		return verdict(findings, ruleResult.tags)
+		return verdict(withoutAllowed(findings, input), ruleResult.tags)
+	}
+
+	/**
+	 * The reply to an item the teacher allowed (D35): the teacher already decided on that category, so a FLAG in it
+	 * is dropped. Only for that one item's reply ([GateInput.teacherAllowed] is never set anywhere else), only FLAG:
+	 * a BLOCK in the same category, and every other category, still count.
+	 */
+	private fun withoutAllowed(findings: List<Finding>, input: GateInput): List<Finding> {
+		val allowed = input.teacherAllowed ?: return findings
+		if (input.kind != Kind.REPLY) return findings
+		return findings.filterNot { it.outcome == Outcome.FLAG && it.category == allowed }
 	}
 
 	/**

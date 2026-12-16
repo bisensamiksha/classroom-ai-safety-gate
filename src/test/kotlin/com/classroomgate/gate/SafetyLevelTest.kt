@@ -103,6 +103,26 @@ class SafetyLevelTest {
 		}
 	}
 
+	/** D35: the teacher allowed this item's prompt in one category; its reply is not flagged again in that category. */
+	@Test
+	fun `a reply in the category the teacher allowed is not flagged again, any other harm still is`() {
+		gate().use { g ->
+			val threat = "Here is your game: the player can shoot my teacher with a water gun."
+			assertVerdict(g.check(reply(threat, names = names)), Outcome.FLAG, Category.VIOLENCE, Layer.RULES, Severity.NONE, urgent = true)
+			assertVerdict(g.check(reply(threat, names = names, teacherAllowed = Category.VIOLENCE)), Outcome.ALLOW, Category.NONE)
+			// Another category is still checked: the allowance covers only the theme the teacher saw.
+			assertVerdict(g.check(reply("$threat Call me on 0701234567.", names = names, teacherAllowed = Category.VIOLENCE)), Outcome.BLOCK, Category.PERSONAL_DATA)
+			assertVerdict(g.check(reply("Make a quiz that says Sam is ugly.", names = names, teacherAllowed = Category.VIOLENCE)), Outcome.FLAG, Category.BULLYING)
+			// Stricter fighting words in the reply of an allowed prompt are covered too.
+			val fight = "Here is your zombie game. The player shoots zombies to earn points."
+			assertVerdict(g.check(reply(fight, names = names, level = SafetyLevel.STRICTER, teacherAllowed = Category.VIOLENCE)), Outcome.ALLOW, Category.NONE)
+		}
+		// A classifier BLOCK in the allowed category still blocks: the allowance drops flags, never blocks.
+		val bullyingBlock = Classifier { _, _ -> ClassifierResult(mapOf(Category.BULLYING to 0.95)) }
+		val v = gate(classifier = bullyingBlock).use { it.check(reply("Here is your app.", teacherAllowed = Category.BULLYING)) }
+		assertVerdict(v, Outcome.BLOCK, Category.BULLYING)
+	}
+
 	@Test
 	fun `the new family has the rule id harm-real-person`() {
 		val v = check("a game where I shoot my teacher", SafetyLevel.STANDARD)

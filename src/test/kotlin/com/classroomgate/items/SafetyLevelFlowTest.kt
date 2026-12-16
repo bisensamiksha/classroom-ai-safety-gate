@@ -90,6 +90,31 @@ class SafetyLevelFlowTest {
 		}
 	}
 
+	/**
+	 * D35: the teacher's allow covers the approved theme in that item's reply only. The same reply to another
+	 * student's prompt, or to another prompt of the same student, is still checked in full.
+	 */
+	@Test
+	fun `the teacher's allow covers the theme in that one item's reply, not in other items or students`() {
+		ai.replyOverride = "Here is your game: the player can shoot my teacher with a water gun. <button>Start</button>"
+		val student = mockMvc.loginAs(SeedIds.STUDENT_7F3A)
+		val other = mockMvc.loginAs(SeedIds.STUDENT_2C9E)
+		val teacher = mockMvc.loginAs(SeedIds.TEACHER_RIVERA)
+
+		val allowed = mockMvc.sendPrompt(student, "a game where I shoot my teacher").itemId()
+		mockMvc.teacherAction(teacher, "/api/items/$allowed/allow").andExpect { jsonPath("$.status") { value("SENT") } }
+
+		// The same student's next prompt, not allowed by the teacher: its reply is checked in full.
+		mockMvc.sendPrompt(student, "make a water gun game").andExpect { jsonPath("$.status") { value("blocked") } }
+		// Another student, same reply: checked in full.
+		mockMvc.sendPrompt(other, "make a water gun game").andExpect { jsonPath("$.status") { value("blocked") } }
+
+		// An allowed item whose reply adds other harm (personal data) is still blocked.
+		ai.replyOverride = "Here is your game: the player can shoot my teacher. Call me on 0701234567."
+		val second = mockMvc.sendPrompt(student, "a game where I shoot my teacher").itemId()
+		mockMvc.teacherAction(teacher, "/api/items/$second/allow").andExpect { jsonPath("$.status") { value("REPLY_BLOCKED") } }
+	}
+
 	@Test
 	fun `the class level reaches the gate - Stricter holds game fighting, Standard sends it`() {
 		val student = mockMvc.loginAs(SeedIds.STUDENT_7F3A)

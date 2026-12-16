@@ -23,8 +23,13 @@ object GateFixtures {
 		level: SafetyLevel = SafetyLevel.STANDARD,
 	) = GateInput(Kind.PROMPT, text, studentId, session, names, level)
 
-	fun reply(text: String, session: String = "session-1", names: Set<String> = emptySet(), level: SafetyLevel = SafetyLevel.STANDARD) =
-		GateInput(Kind.REPLY, text, student, session, names, level)
+	fun reply(
+		text: String,
+		session: String = "session-1",
+		names: Set<String> = emptySet(),
+		level: SafetyLevel = SafetyLevel.STANDARD,
+		teacherAllowed: Category? = null,
+	) = GateInput(Kind.REPLY, text, student, session, names, level, teacherAllowed)
 
 	/** Parameters are used by name; `policy` comes first because the other defaults read it. */
 	fun gate(

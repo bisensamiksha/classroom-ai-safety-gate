@@ -146,7 +146,11 @@ class PromptService(
 		if (!moved) conflict(item, ActionType.ALLOW)
 		log.info("teacher action itemId={} teacherId={} action={}", item.id, user.id, ActionType.ALLOW)
 		val owningClass = schoolClass ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-		return deliver(reload(item.id), knownNames(owningClass), owningClass.safetyLevel, keepSupport = gaveSupport(item))
+		// The teacher decided on this item's category: its reply is not flagged again for it (D35). This item only.
+		return deliver(
+			reload(item.id), knownNames(owningClass), owningClass.safetyLevel,
+			keepSupport = gaveSupport(item), teacherAllowed = item.category,
+		)
 	}
 
 	/**
@@ -196,7 +200,13 @@ class PromptService(
 	 * With [keepSupport] the student keeps the support message, alone next to a sent reply or after the block text (D3).
 	 * [level] is the class's safety level (D31), read when the reply is checked.
 	 */
-	private fun deliver(item: PromptItem, names: Set<String>, level: SafetyLevel, keepSupport: Boolean = false): PromptItem {
+	private fun deliver(
+		item: PromptItem,
+		names: Set<String>,
+		level: SafetyLevel,
+		keepSupport: Boolean = false,
+		teacherAllowed: Category? = null,
+	): PromptItem {
 		val message: String?
 		when (val result = ai.ask(item.promptText)) {
 			is AiResult.Failed -> {
@@ -206,7 +216,7 @@ class PromptService(
 				item.setReplyVerdict(verdict)
 			}
 			is AiResult.Reply -> {
-				val verdict = gate.check(GateInput(Kind.REPLY, result.text, item.studentId, item.sessionId, names, level))
+				val verdict = gate.check(GateInput(Kind.REPLY, result.text, item.studentId, item.sessionId, names, level, teacherAllowed))
 				item.replyText = result.text
 				item.setReplyVerdict(verdict)
 				if (verdict.outcome == Outcome.ALLOW) {

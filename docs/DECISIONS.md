@@ -499,3 +499,12 @@ What comes next, and why it waits. Each line names the decision behind it.
 - Why: Samiksha chose A. Found in the OpenAI eval: about 1 call in 60 stalls with no answer, so a student would see "Something went wrong" now and then, and CI would fail at random. First build split the 3 s into two tries of 1.4 s, which failed the D30 test (a 2 s answer must count); the second request after 1.5 s keeps both.
 - Cost: a stalled call sends two requests (the endpoint is free). Checked: two real eval runs passed; in one, 3 stalled calls were all saved by the second request.
 - Status: decided (Samiksha)
+
+## D35 - The teacher's allow covers that theme in the same item's reply, and nowhere else
+
+- When: 13:58, take-home
+- Chose: when the teacher allows a flagged prompt, the AI reply to that one item is not flagged again in the prompt's category (for example violence). Only flags are dropped: a block in the same category, and every other category (personal data, sexual content, bullying, weapons), still count. The allowance is passed only on the teacher's allow path for that item: it is never stored on the student, the class or the session, so other prompts of the same student and other students' prompts are checked in full.
+- Options: A) the allow covers that category in the reply (Claude's recommendation); B) a flagged reply goes back to the teacher; C) no change, and the README names the gap.
+- Why: Samiksha's words: "A. The teacher's allow covers that theme in the reply (recommended) but make sure that this works only for that specific allowed prompt/project not for other projects/students". Found by the second pair review: a real AI reply repeats the theme, the reply check flagged it, and the teacher's allow ended as "reply blocked", so D32's "only the teacher can let it through" did not work.
+- Cost: a reply to an allowed prompt can be more violent than the prompt. Other harm in it is still caught.
+- Status: decided (Samiksha)
