@@ -13,7 +13,8 @@ import kotlin.test.assertTrue
 
 /**
  * Non-negotiable 1: a student is a pseudonymous username in a class.
- * Never weaken these checks to make a change pass. `nickname` is allowed: optional and teacher-set.
+ * Never weaken these checks to make a change pass. `nickname` is allowed: optional and teacher-set. Any other field
+ * whose name ends in `name` fails (`name`, `displayName`, `legal_name`).
  */
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
@@ -52,16 +53,34 @@ class StudentPrivacyTest {
 		)
 	}
 
+	@Test
+	fun `the check catches any name field except nickname and username, and the other personal-data words`() {
+		class WithNames(val username: String, val nickname: String, val name: String, val displayName: String, val surname: String)
+
+		assertEquals(listOf("displayName", "name", "surname"), personalDataNames(propertyNames(WithNames::class)).sorted())
+		assertEquals(
+			listOf("dob", "legal_name", "mobile", "postcode", "zip"),
+			personalDataNames(listOf("id", "username", "nickname", "class_id", "legal_name", "dob", "mobile", "postcode", "zip")).sorted(),
+		)
+	}
+
 	private fun propertyNames(type: KClass<*>): List<String> = type.memberProperties.map { it.name }
 
+	/** A forbidden word anywhere in the name, or any `...name` field other than the two pseudonymous ones. */
 	private fun personalDataNames(names: List<String>): List<String> =
 		names.filter { name ->
 			val normalized = name.lowercase().replace("_", "")
-			FORBIDDEN.any { normalized.contains(it) }
+			FORBIDDEN.any { normalized.contains(it) } || (normalized.endsWith("name") && normalized !in ALLOWED_NAMES)
 		}
 
 	companion object {
 		/** Matched on lower case with underscores removed, so `first_name` and `firstName` both match. */
-		private val FORBIDDEN = listOf("email", "birth", "phone", "address", "firstname", "lastname", "fullname", "realname")
+		private val FORBIDDEN = listOf(
+			"email", "birth", "phone", "address", "firstname", "lastname", "fullname", "realname",
+			"surname", "dob", "mobile", "postcode", "zip",
+		)
+
+		/** The only name fields a student may have: both are pseudonymous (non-negotiable 1). */
+		private val ALLOWED_NAMES = setOf("nickname", "username")
 	}
 }
