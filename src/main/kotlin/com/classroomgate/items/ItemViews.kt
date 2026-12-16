@@ -20,8 +20,15 @@ data class PromptVerdictView(
 	val reason: String,
 )
 
-/** The gate's verdict on the AI reply (or the AI failure), for the teacher. */
-data class ReplyVerdictView(val outcome: Outcome?, val category: Category?, val layer: Layer?, val reason: String?)
+/** The gate's verdict on the AI reply (or the AI failure), for the teacher. [severity] is null on older rows. */
+data class ReplyVerdictView(
+	val outcome: Outcome?,
+	val category: Category?,
+	val layer: Layer?,
+	val reason: String?,
+	val urgent: Boolean,
+	val severity: Severity?,
+)
 
 data class TeacherRemarkView(val id: UUID, val teacherId: UUID, val remark: String, val createdAt: Instant)
 
@@ -32,6 +39,10 @@ data class TeacherItemView(
 	val studentUsername: String,
 	val studentNickname: String?,
 	val status: ItemStatus,
+	/** The prompt or the reply is urgent: the page shows it first and under "Needs you". */
+	val urgent: Boolean,
+	/** A severe block on the prompt or the reply: the page highlights it. */
+	val severe: Boolean,
 	val promptText: String,
 	/** What the student sees now. */
 	val studentMessage: String?,
@@ -69,10 +80,11 @@ class ItemReader(
 	private val remarks: ItemRemarkRepository,
 	private val students: StudentRepository,
 ) {
-	/** Urgent first, then waiting for the teacher, then the newest. */
+	/** Urgent (prompt or reply) first, then waiting for the teacher, then severe blocks, then the newest. */
 	fun classItems(classId: UUID): List<TeacherItemView> {
-		val order = compareByDescending<PromptItem> { it.urgent }
+		val order = compareByDescending<PromptItem> { it.anyUrgent }
 			.thenByDescending { it.status == ItemStatus.WAITING_FOR_TEACHER }
+			.thenByDescending { it.severeBlock }
 			.thenByDescending { it.createdAt }
 		return teacherViews(items.findAllByClassId(classId).sortedWith(order))
 	}
@@ -96,12 +108,16 @@ class ItemReader(
 				studentUsername = student.username,
 				studentNickname = student.nickname,
 				status = item.status,
+				urgent = item.anyUrgent,
+				severe = item.severeBlock,
 				promptText = item.promptText,
 				studentMessage = item.studentMessage,
 				prompt = PromptVerdictView(item.outcome, item.severity, item.urgent, item.category, item.layer, item.teacherReason),
 				tags = item.tagList(),
 				replyText = item.replyText,
-				reply = item.replyOutcome?.let { ReplyVerdictView(it, item.replyCategory, item.replyLayer, item.replyReason) },
+				reply = item.replyOutcome?.let {
+					ReplyVerdictView(it, item.replyCategory, item.replyLayer, item.replyReason, item.replyUrgent, item.replySeverity)
+				},
 				remarks = remarksByItem[item.id].orEmpty().map { TeacherRemarkView(it.id, it.teacherId, it.remark, it.createdAt) },
 				createdAt = item.createdAt,
 				updatedAt = item.updatedAt,

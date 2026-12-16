@@ -104,6 +104,20 @@ class PromptItem(
 	@Column(name = "reply_reason")
 	var replyReason: String? = null
 
+	/** The reply check found something urgent (for example self-harm): the teacher sees the item first. */
+	@Column(name = "reply_urgent", nullable = false)
+	var replyUrgent: Boolean = false
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "reply_severity")
+	var replySeverity: Severity? = null
+
+	/** Urgent for the teacher: the prompt or the reply. */
+	val anyUrgent: Boolean get() = urgent || replyUrgent
+
+	/** A severe block on the prompt or on the reply: the teacher sees it highlighted. */
+	val severeBlock: Boolean get() = severity == Severity.SEVERE || replySeverity == Severity.SEVERE
+
 	fun tagList(): List<String> = tags.split(',').filter { it.isNotBlank() }
 }
 

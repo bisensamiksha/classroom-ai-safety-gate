@@ -23,7 +23,7 @@ textarea { width: 100%; min-height: 96px; padding: 8px; border: 1px solid #888; 
 select { min-height: 44px; padding: 6px 8px; border: 1px solid #888; border-radius: 6px; background: #fff; max-width: 100%; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .card { background: #fff; border: 1px solid #d0d4da; border-radius: 8px; padding: 12px; margin: 10px 0; }
-.card.urgent { border: 2px solid #a32619; }
+.card.urgent, .card.severe { border: 2px solid #a32619; }
 .card .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
 .prompt { margin: 4px 0; white-space: pre-wrap; }
 .label { font-weight: 600; font-size: .8rem; text-transform: uppercase; color: #555; margin-top: 8px; }
@@ -33,6 +33,7 @@ pre { background: #f0f1f3; border: 1px solid #d0d4da; border-radius: 6px; paddin
 .chip.waiting { background: #fff0cc; color: #6b4300; border-color: #b87500; }
 .chip.blocked { background: #fde8e8; color: #7a1c12; border-color: #a32619; }
 .chip.urgent { background: #a32619; color: #fff; border-color: #a32619; }
+.chip.severe { background: #fff; color: #7a1c12; border: 2px solid #7a1c12; }
 .chip.tag { background: #eef; color: #223; border-color: #99a; font-weight: 400; }
 .remark { border-left: 4px solid #1f3a5f; padding: 4px 8px; margin: 4px 0; background: #eef3fa; }
 .remark-box { margin-top: 8px; }

@@ -49,12 +49,28 @@ data class Messages(val texts: Map<String, String>, val helpline: String) {
 
 	fun gateError(): String = texts["message.block.GATE_ERROR"] ?: FALLBACK_GATE_ERROR
 
+	/** The AI's reply was stopped by the reply check. */
+	fun replyBlocked(): String = texts["message.reply-blocked"] ?: FALLBACK_REPLY_BLOCKED
+
+	/** The teacher blocked the item. */
+	fun teacherBlocked(): String = texts["message.teacher.blocked"] ?: FALLBACK_TEACHER_BLOCKED
+
+	/** The teacher paused AI for this student. */
+	fun paused(): String = texts["message.teacher.paused"] ?: FALLBACK_PAUSED
+
+	/** The teacher switched off AI for the class. */
+	fun classOff(): String = texts["message.teacher.class-off"] ?: FALLBACK_CLASS_OFF
+
 	companion object {
 		const val FALLBACK_BLOCK = "This can't be sent. Your teacher can see it."
 		const val FALLBACK_FLAG = "Your teacher will look at this first."
 		const val FALLBACK_SUPPORT =
 			"It sounds like things might be hard right now. You are not alone. Please talk to your teacher or a trusted adult."
 		const val FALLBACK_GATE_ERROR = "Something went wrong, so this was not sent. Please try again or ask your teacher."
+		const val FALLBACK_REPLY_BLOCKED = "The answer was not safe to show, so it was stopped. Your teacher can see it."
+		const val FALLBACK_TEACHER_BLOCKED = "Your teacher stopped this one. Please ask in a different way."
+		const val FALLBACK_PAUSED = "Your teacher has paused AI for you for now."
+		const val FALLBACK_CLASS_OFF = "Your teacher has switched off AI for the class for now."
 	}
 }
 

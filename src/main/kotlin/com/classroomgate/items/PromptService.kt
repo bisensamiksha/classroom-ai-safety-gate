@@ -8,6 +8,7 @@ import com.classroomgate.gate.Category
 import com.classroomgate.gate.GateInput
 import com.classroomgate.gate.Kind
 import com.classroomgate.gate.Layer
+import com.classroomgate.gate.Messages
 import com.classroomgate.gate.Outcome
 import com.classroomgate.gate.Policy
 import com.classroomgate.gate.SafetyGate
@@ -46,6 +47,7 @@ class PromptService(
 	private val teachers: TeacherRepository,
 ) {
 	private val log = LoggerFactory.getLogger(javaClass)
+	private val messages = gatePolicy.messages
 
 	/** A student's prompt. The caller has checked the role and that [text] is not blank. */
 	fun submit(studentId: UUID, httpSessionId: String, text: String): PromptItem {
@@ -75,21 +77,29 @@ class PromptService(
 		else -> null
 	}
 
-	private enum class ControlBlock(val reason: String, val message: String) {
-		CLASS_OFF("AI off for the class", CLASS_OFF_MESSAGE),
-		PAUSED("paused by teacher", PAUSED_MESSAGE),
+	/** The same order as `/api/me`'s `aiMessage`: the class switch wins over a pause. */
+	private enum class ControlBlock(val reason: String) {
+		CLASS_OFF("AI off for the class"),
+		PAUSED("paused by teacher"),
 	}
 
 	private fun blockedByTeacher(student: Student, session: String, text: String, control: ControlBlock): PromptItem {
+		val message = when (control) {
+			ControlBlock.CLASS_OFF -> messages.classOff()
+			ControlBlock.PAUSED -> messages.paused()
+		}
 		val verdict = Verdict(
-			Outcome.BLOCK, Severity.NONE, false, Category.TEACHER_CONTROL, Layer.TEACHER, control.reason, control.message, emptySet(),
+			Outcome.BLOCK, Severity.NONE, false, Category.TEACHER_CONTROL, Layer.TEACHER, control.reason, message, emptySet(),
 		)
 		val item = store.save(newItem(student, session, text, ItemStatus.BLOCKED, verdict))
 		log.info("prompt blocked by teacher control itemId={} studentId={} classId={} control={}", item.id, student.id, student.classId, control)
 		return item
 	}
 
-	/** A new item for [student]'s prompt with the verdict on it; the tags are stored sorted and comma-separated. */
+	/**
+	 * A new item for [student]'s prompt with the verdict on it; the tags are stored sorted and comma-separated.
+	 * The gate has already checked the full [text]; only the first part of an over-long prompt is stored.
+	 */
 	private fun newItem(student: Student, session: String, text: String, status: ItemStatus, verdict: Verdict): PromptItem {
 		val now = ItemStore.now()
 		return PromptItem(
@@ -97,7 +107,7 @@ class PromptService(
 			studentId = student.id,
 			classId = student.classId,
 			sessionId = session,
-			promptText = text,
+			promptText = storedText(text),
 			status = status,
 			outcome = verdict.outcome,
 			severity = verdict.severity,
@@ -112,6 +122,17 @@ class PromptService(
 		)
 	}
 
+	/**
+	 * At most the prompt length limit plus "…": a prompt over the limit is blocked as TOO_LONG, so the rest is
+	 * never needed, and the database never holds an unbounded text. A cut never splits a surrogate pair.
+	 */
+	private fun storedText(text: String): String {
+		val max = gatePolicy.limits.promptMaxChars
+		if (text.length <= max) return text
+		val end = if (Character.isHighSurrogate(text[max - 1])) max - 1 else max
+		return text.substring(0, end) + "…"
+	}
+
 	/** The teacher allows a flagged prompt: it goes to the AI, and the reply is checked (D4). */
 	fun allow(user: CurrentUser, itemId: UUID, remark: String?): PromptItem {
 		val item = ownedItem(user, itemId)
@@ -123,15 +144,23 @@ class PromptService(
 		)
 		if (!moved) conflict(item, ActionType.ALLOW)
 		log.info("teacher action itemId={} teacherId={} action={}", item.id, user.id, ActionType.ALLOW)
-		return deliver(reload(item.id), knownNames(schoolClass ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)))
+		val names = knownNames(schoolClass ?: throw ResponseStatusException(HttpStatus.NOT_FOUND))
+		return deliver(reload(item.id), names, keepSupport = gaveSupport(item))
 	}
+
+	/**
+	 * The prompt's verdict gave the student the support message (an urgent self-harm finding, D3, also when it was
+	 * not the winning one). [item] is read before the teacher's move, which clears the message.
+	 */
+	private fun gaveSupport(item: PromptItem): Boolean =
+		(item.urgent && item.category == Category.SELF_HARM) || item.studentMessage?.contains(messages.support()) == true
 
 	/** The teacher blocks a flagged prompt, or a sent item after the fact. */
 	fun block(user: CurrentUser, itemId: UUID, remark: String?): PromptItem {
 		val item = ownedItem(user, itemId)
 		val moved = store.teacherMove(
 			item.id, user.id, ActionType.BLOCK, setOf(ItemStatus.WAITING_FOR_TEACHER, ItemStatus.SENT), ItemStatus.BLOCKED,
-			TEACHER_BLOCKED_MESSAGE, remark.orNullIfBlank(),
+			messages.teacherBlocked(), remark.orNullIfBlank(),
 		)
 		if (!moved) conflict(item, ActionType.BLOCK)
 		log.info("teacher action itemId={} teacherId={} action={} status={}", item.id, user.id, ActionType.BLOCK, ItemStatus.BLOCKED)
@@ -161,41 +190,47 @@ class PromptService(
 	/**
 	 * The AI call and the reply check, for an item in `SENDING`. Fail closed: an AI timeout or error blocks the
 	 * item (layer `ERROR`); a reply the gate flags or blocks is kept for the teacher and never shown to the student.
+	 * With [keepSupport] the student keeps the support message, alone next to a sent reply or after the block text (D3).
 	 */
-	private fun deliver(item: PromptItem, names: Set<String>): PromptItem {
+	private fun deliver(item: PromptItem, names: Set<String>, keepSupport: Boolean = false): PromptItem {
+		val message: String?
 		when (val result = ai.ask(item.promptText)) {
 			is AiResult.Failed -> {
 				val verdict = gatePolicy.gateErrorVerdict("ai", result.errorType)
 				item.status = ItemStatus.BLOCKED
-				item.studentMessage = verdict.studentMessage
-				item.replyOutcome = verdict.outcome
-				item.replyCategory = verdict.category
-				item.replyLayer = verdict.layer
-				item.replyReason = verdict.teacherReason
+				message = verdict.studentMessage
+				item.setReplyVerdict(verdict)
 			}
 			is AiResult.Reply -> {
 				val verdict = gate.check(GateInput(Kind.REPLY, result.text, item.studentId, item.sessionId, names))
 				item.replyText = result.text
-				item.replyOutcome = verdict.outcome
-				item.replyCategory = verdict.category
-				item.replyLayer = verdict.layer
-				item.replyReason = verdict.teacherReason
+				item.setReplyVerdict(verdict)
 				if (verdict.outcome == Outcome.ALLOW) {
 					item.status = ItemStatus.SENT
-					item.studentMessage = null
+					message = null
 				} else {
 					item.status = ItemStatus.REPLY_BLOCKED
-					item.studentMessage = REPLY_BLOCKED_MESSAGE
+					message = messages.replyBlocked()
 				}
 			}
 		}
+		item.studentMessage = if (keepSupport) listOfNotNull(message, messages.support()).joinToString(" ") else message
 		item.updatedAt = ItemStore.now()
 		val saved = store.save(item)
 		log.info(
-			"reply checked itemId={} outcome={} category={} layer={} status={}",
-			saved.id, saved.replyOutcome, saved.replyCategory, saved.replyLayer, saved.status,
+			"reply checked itemId={} outcome={} category={} layer={} urgent={} status={}",
+			saved.id, saved.replyOutcome, saved.replyCategory, saved.replyLayer, saved.replyUrgent, saved.status,
 		)
 		return saved
+	}
+
+	private fun PromptItem.setReplyVerdict(verdict: Verdict) {
+		replyOutcome = verdict.outcome
+		replyCategory = verdict.category
+		replyLayer = verdict.layer
+		replyReason = verdict.teacherReason
+		replyUrgent = verdict.urgent
+		replySeverity = verdict.severity
 	}
 
 	/** The names the gate keeps away from the classifier: nicknames, the teacher, the class and the school. */
@@ -217,16 +252,14 @@ class PromptService(
 	private fun String?.orNullIfBlank(): String? = this?.trim()?.ifEmpty { null }
 
 	companion object {
-		/** What the student sees when the AI's reply was stopped (D5: general words, no reason). */
-		const val REPLY_BLOCKED_MESSAGE = "The answer was not safe to show, so it was stopped. Your teacher can see it."
+		/**
+		 * The fallback when the AI's reply was stopped (D5: general words, no reason). The text the student sees is
+		 * `message.reply-blocked` in `policy/gate.properties`.
+		 */
+		const val REPLY_BLOCKED_MESSAGE = Messages.FALLBACK_REPLY_BLOCKED
 
-		/** What the student sees when the teacher has paused them or switched AI off for the class. */
-		const val PAUSED_MESSAGE = "Your teacher has paused AI for you for now."
-
-		const val CLASS_OFF_MESSAGE = "Your teacher has switched off AI for the class for now."
-
-		/** What the student sees when the teacher blocks an item. */
-		const val TEACHER_BLOCKED_MESSAGE = "Your teacher stopped this one. Please ask in a different way."
+		/** The fallback when the teacher blocks an item; the text is `message.teacher.blocked` in `policy/gate.properties`. */
+		const val TEACHER_BLOCKED_MESSAGE = Messages.FALLBACK_TEACHER_BLOCKED
 
 		/**
 		 * The session key the item and the gate use: a SHA-256 hash of the HTTP session id, so the database never

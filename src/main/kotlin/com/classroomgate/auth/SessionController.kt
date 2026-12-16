@@ -1,5 +1,6 @@
 package com.classroomgate.auth
 
+import com.classroomgate.gate.Policy
 import com.classroomgate.people.SchoolClassRepository
 import com.classroomgate.people.Student
 import com.classroomgate.people.StudentRepository
@@ -45,6 +46,8 @@ data class Me(
 	val aiPaused: Boolean? = null,
 	/** Set for a student: false when the teacher has switched off AI for the class. */
 	val classAiEnabled: Boolean? = null,
+	/** Set for a student while AI is stopped for them: the text the page shows. Null while AI is on. */
+	val aiMessage: String? = null,
 )
 
 /** Fake login (D6): pick a seed user. The server still checks access on every call. */
@@ -54,6 +57,7 @@ class SessionController(
 	private val teachers: TeacherRepository,
 	private val students: StudentRepository,
 	private val classes: SchoolClassRepository,
+	private val gatePolicy: Policy,
 ) {
 	private val log = LoggerFactory.getLogger(javaClass)
 
@@ -102,11 +106,20 @@ class SessionController(
 		Role.STUDENT -> {
 			val student = students.findByIdOrNull(user.id) ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED)
 			val studentClass = classes.findByIdOrNull(student.classId)
+			val classAiEnabled = studentClass?.aiEnabled ?: true
 			Me(
 				student.id, student.username, Role.STUDENT, student.label(), classId = student.classId,
-				aiPaused = student.aiPaused, classAiEnabled = studentClass?.aiEnabled ?: true,
+				aiPaused = student.aiPaused, classAiEnabled = classAiEnabled,
+				aiMessage = aiMessage(classAiEnabled, student.aiPaused),
 			)
 		}
+	}
+
+	/** The same order as the prompt flow (`PromptService.submit`): the class switch wins over a pause. */
+	private fun aiMessage(classAiEnabled: Boolean, paused: Boolean): String? = when {
+		!classAiEnabled -> gatePolicy.messages.classOff()
+		paused -> gatePolicy.messages.paused()
+		else -> null
 	}
 
 	private fun Teacher.label() = displayName

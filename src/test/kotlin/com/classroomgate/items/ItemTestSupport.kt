@@ -39,17 +39,26 @@ class ItemTestConfig {
 	fun countingAiProvider(): CountingAiProvider = CountingAiProvider(FakeAiProvider())
 }
 
-/** Counts every prompt that reaches the AI, so a test can prove a held or blocked prompt never does. */
+/**
+ * Counts every prompt that reaches the AI, so a test can prove a held or blocked prompt never does.
+ * [replyOverride], when set, is the reply instead of the fake AI's (for a reply the gate must catch).
+ */
 class CountingAiProvider(private val delegate: AiProvider) : AiProvider {
 	private val count = AtomicInteger()
 
+	@Volatile
+	var replyOverride: String? = null
+
 	val calls: Int get() = count.get()
 
-	fun reset() = count.set(0)
+	fun reset() {
+		count.set(0)
+		replyOverride = null
+	}
 
 	override fun reply(prompt: String): String {
 		count.incrementAndGet()
-		return delegate.reply(prompt)
+		return replyOverride ?: delegate.reply(prompt)
 	}
 }
 

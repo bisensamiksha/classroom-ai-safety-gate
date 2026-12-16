@@ -66,8 +66,8 @@ function who(it) {
 
 function needsYou(it) {
   if (it.status === 'WAITING_FOR_TEACHER') return true;
-  // An urgent item stays here until the teacher has written a remark on it.
-  return it.prompt.urgent && it.remarks.length === 0 && (it.status === 'BLOCKED' || it.status === 'REPLY_BLOCKED');
+  // An urgent item (the prompt or the AI reply) stays here until the teacher has written a remark on it.
+  return it.urgent && it.remarks.length === 0 && (it.status === 'BLOCKED' || it.status === 'REPLY_BLOCKED');
 }
 
 async function act(it, what, remark) {
@@ -106,10 +106,12 @@ function remarkBox(it) {
 
 function card(it, withButtons) {
   const [label, kind] = STATUS[it.status] || [it.status, 'waiting'];
-  const c = el('div', null, it.prompt.urgent ? 'card urgent' : 'card');
+  const c = el('div', null, it.urgent ? 'card urgent' : (it.severe ? 'card severe' : 'card'));
   const meta = el('div', null, 'meta');
-  if (it.prompt.urgent) meta.appendChild(chip('Urgent', 'urgent'));
-  add(meta, chip(label, kind), el('strong', who(it)), el('span', fmtTime(it.createdAt), 'muted'));
+  if (it.urgent) meta.appendChild(chip('Urgent', 'urgent'));
+  // A severe block is marked in words, not only by colour.
+  add(meta, chip(label, kind), it.severe ? chip('Severe', 'severe') : null, el('strong', who(it)),
+    el('span', fmtTime(it.createdAt), 'muted'));
   add(c, meta, el('div', it.promptText, 'prompt'));
   add(c, el('div', 'Gate check', 'label'),
     el('div', it.prompt.category + ': ' + it.prompt.reason));
@@ -124,7 +126,10 @@ function card(it, withButtons) {
 function detail(c, it) {
   if (it.replyText) add(c, el('div', 'Reply', 'label'), el('pre', it.replyText));
   if (it.reply && it.status !== 'SENT' && it.reply.outcome !== 'ALLOW') {
-    add(c, el('div', 'Reply check', 'label'),
+    const marks = el('div', null, 'meta');
+    if (it.reply.urgent) marks.appendChild(chip('Urgent reply', 'urgent'));
+    if (it.reply.severity === 'SEVERE') marks.appendChild(chip('Severe reply', 'severe'));
+    add(c, el('div', 'Reply check', 'label'), marks.childElementCount ? marks : null,
       el('div', (it.reply.category || '') + ': ' + (it.reply.reason || '')));
   }
   for (const r of it.remarks) add(c, el('div', 'Remark', 'label'), el('div', r.remark, 'remark'));

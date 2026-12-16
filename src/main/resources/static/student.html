@@ -35,18 +35,15 @@ let lastJson = null;
 let aiStopped = false;
 let sending = false;
 
-const PAUSED_TEXT = 'Your teacher has paused AI for you for now.';
-const CLASS_OFF_TEXT = 'Your teacher has switched off AI for the class for now.';
-
 function updateSend() {
   document.getElementById('send').disabled = aiStopped || sending;
 }
 
+// The server sends the text (me.aiMessage, from the policy folder); the page keeps no copy of it.
 function showControls(me) {
-  const classOff = me.classAiEnabled === false;
-  aiStopped = classOff || me.aiPaused === true;
+  aiStopped = me.classAiEnabled === false || me.aiPaused === true;
   const banner = document.getElementById('banner');
-  banner.textContent = classOff ? CLASS_OFF_TEXT : (me.aiPaused ? PAUSED_TEXT : '');
+  banner.textContent = aiStopped ? (me.aiMessage || '') : '';
   banner.hidden = !aiStopped;
   updateSend();
 }
