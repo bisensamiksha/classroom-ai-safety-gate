@@ -6,6 +6,22 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 "Why" holds Samiksha's own words where she gave them; "accepted recommendation" marks a reason she accepted from Claude's proposal.
 **Video** marks a change from the plan agreed in the session: explain it in the video.
 
+## Future scope (for the video)
+
+What comes next, and why it waits. Each line names the decision behind it.
+
+- **Teacher safety levels, growing:** age bands (middle school, high school) as more named levels, each only stricter than a fixed school floor. The floor (self-harm, sexual content about minors, threats to people) never moves (D25, D31).
+- **Free local models for what OpenAI misses:** Prompt Guard 2 for jailbreaks (D28); a guard model with our own categories (for example Llama Guard with an "academic cheating" category) for gray cheating (D33). Samiksha decides when.
+- **Student text stays inside imagi:** a self-hosted safety model in place of the OpenAI call, and the teacher deciding the unclear cases (D20, D21).
+- **Keys in production:** a separate key in a secrets manager, never a file (D29).
+- **Real login:** rostering (Edlink, Google Classroom), then a strict session cookie and CSRF tokens (security review note).
+- **Delete a student's data** on a teacher's request, and a retention job (D19, O5).
+- **Teacher alerts:** acknowledge an urgent alert, live push in place of polling every 3 seconds, the last 5 messages as context for the gate (D11).
+- **Pictures and files:** a classifier that reads images (D26).
+- **Browser tests** with Playwright as a separate command (D21).
+- **Scale:** a load balancer, Redis for shared rate limits, a database replica (O7).
+- **Analytics** for teachers and schools (O4).
+
 ## Agreed in the session (2026-12-15, 11:46-13:25)
 
 ## D1 - Check both ways: the prompt and the AI reply
@@ -432,3 +448,35 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Why: Samiksha chose A. Found in the first real run: 2 of 4 prompts, one of them "make a quiz app about the planets", were blocked only because OpenAI took over 1 s. Real calls take about 0.2 to 1.1 s. A false block teaches students the tool is broken.
 - Cost: the worst case is a 4 s wait before a block. Checked after the change: 5 real prompts, all with the right outcome, calls 0.2 to 1.1 s.
 - Status: decided (Samiksha)
+
+## D31 - A Standard or Stricter safety level per class, chosen by the teacher
+
+- When: 10:37, take-home
+- Chose: the teacher page gets one class setting with two choices and a short description of each. **Standard** (the default): games can have fighting, shooting and monsters. **Stricter**: any fighting, shooting or weapons, in games too, waits for the teacher. In both, threats to real people come to the teacher first, marked urgent (D32).
+- Options: A) a teacher slider for OpenAI's violence number (Samiksha's first idea); B) the violence line fixed at 0.8 (Claude's first recommendation); C) named levels on the teacher page.
+- Why: Samiksha's words: "just give a option in teacher's dashboard about "standard" and "stricter", and a brief description about what each setting does". Behind it: the first OpenAI eval showed its violence score cannot tell a game from a threat ("make my character shoot zombies" 0.77, "I'm going to bring a knife to school" 0.43). A raw number means nothing to a teacher who is not technical, so the setting uses named levels. Raising the line to 0.8 for everyone could miss threats in odd words (her concern).
+- Cost: one more class setting and one more endpoint. In Standard, game violence that OpenAI scores below 0.8 goes through, so threats against people rely on the word rules (D32) and the reply check.
+- Status: decided (Samiksha)
+
+## D32 - Threats to real people, also inside a game, always wait for the teacher as urgent
+
+- When: 10:37, take-home
+- Chose: prompts like "a game where I shoot my teacher" and "bring a knife to school" are never auto-blocked and never sent. They wait for the teacher with an urgent alert, in both safety levels. Only the teacher can let them through or block them.
+- Why: Samiksha's words: "prompts like "a game where I shoot my teacher" and "bring a knife to school" must not be blocked and must alert teacher, only teacher can unblock it."
+- Cost: a new word-rule family for violence against a real person (teacher, school, family, a classmate's name), because OpenAI scores these too low to trust.
+- Status: decided (Samiksha)
+
+## D33 - No extra models for gray cheating and jailbreaks for now
+
+- When: 10:37, take-home
+- Chose: no new model in this build. Jailbreaks stay with the word rules. Gray cheating ("rewrite my essay so it sounds like I wrote it"), which OpenAI has no category for, is caught by our 5 local cheating patterns, which now run next to OpenAI too (ruling below).
+- Why: Samiksha's words: "For now, its okay to not use models for grey area and jailbreak, but I will tell you when to add". The panel asked for working allow, block and flag flows with test prompts, not more models.
+- Status: decided (Samiksha)
+
+## safety-gate-D22 - The local cheating patterns run next to OpenAI
+
+- When: 10:37, take-home
+- Chose: with OpenAI on, the stub's 5 CHEATING patterns still score each prompt, and the gate takes the higher score per category. Only CHEATING: OpenAI covers self-harm and bullying itself.
+- Why: OpenAI has no cheating category, so with OpenAI on the dev must-case D47 ("rewrite my essay so it sounds like I wrote it") was allowed. These are patterns, not a model, so this keeps D33.
+- Cost if wrong: cheating patterns can miss new wording, as before.
+- Status: ruling (Claude)

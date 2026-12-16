@@ -75,3 +75,4 @@ At imagi, students (12 to 18) build apps with AI, in class, with their teacher. 
 - 20:25 Playwright set as future scope (D21).
 - 22:11 T5 (two age bands) moved to future scope O9 (D25).
 - 09:35 Prompt Guard 2 put on standby (O10, D28).
+- Future scope for the video is listed at the top of `docs/DECISIONS.md`.

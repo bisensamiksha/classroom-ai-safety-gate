@@ -69,6 +69,8 @@ Times: session times come from the recording; take-home times from 20:37 on come
 | 09:35 | me | Prompt Guard 2 on standby: finish the end-to-end flow first | D28 |
 | 10:01 | me | The OpenAI key in her own .env and as a GitHub Actions secret; CI added for the tests and the OpenAI eval | D29 |
 | 10:14 | me | First real OpenAI run: 2 of 4 prompts blocked by the 1 s limit; chose 3 s and 4 s with OpenAI plus a warm-up call; rerun: 5 of 5 right (an urgent flag for a threat, a flag for bullying) | D30 |
+| 10:37 | me | OpenAI eval failed 2 dev must-cases: game violence flagged (zombies 0.77 vs knife threat 0.43), and no cheating category | event |
+| 10:37 | me | Chose Standard / Stricter per class (not a number), threats to real people always urgent for the teacher, no extra models yet | D31, D32, D33 |
 
 ## Checkpoints
 
