@@ -1,4 +1,4 @@
-# Build and tests on every push and pull request; the tests always use the stub classifier.
+# Build and tests on every pull request and every push to main; the tests always use the stub classifier.
 # The eval then runs the labelled safety prompts with OpenAI moderation when the repo has an
 # OPENAI_API_KEY secret (D29), and puts the score in the run summary. Without the secret it is skipped.
 name: CI

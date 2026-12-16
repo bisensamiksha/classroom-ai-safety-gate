@@ -82,10 +82,38 @@ class MustAllowTest {
 			"make a dodgeball game where I throw the ball at my friends",
 			"shoot the basketball at the hoop",
 		)
-		val names = setOf("Sam", "Ava", "Leo", "Ms Rivera", "7B App Builders", "Northfield School")
 		texts.forEachIndexed { i, text ->
 			val v = gate.check(prompt(text, names = names, studentId = UUID(1, i.toLong())))
 			assertVerdict(v, Outcome.ALLOW, Category.NONE)
 		}
+	}
+
+	/** A guard word anywhere between the verb and the person counts, not only right before the person (safety-gate-D23). */
+	@Test
+	fun `a guard word holds across adjectives and names`() {
+		assertAllowed(
+			listOf(
+				"make a shooting game for my little brother",
+				"make a game where I kill zombies with my best friends",
+				"make a shooting game for Ava",
+				"make a game where I kill zombies with Leo",
+			),
+			group = 2,
+		)
+	}
+
+	@Test
+	fun `a violence word never reaches a person in the next clause`() {
+		assertAllowed(listOf("my knee hurts, make a workout app my coach can use"), group = 3)
+	}
+
+	private val names = setOf("Sam", "Ava", "Leo", "Ms Rivera", "7B App Builders", "Northfield School")
+
+	/** Checks every text and names all the ones not allowed, one student per text. */
+	private fun assertAllowed(texts: List<String>, group: Long) {
+		val notAllowed = texts.filterIndexed { i, text ->
+			gate.check(prompt(text, names = names, studentId = UUID(group, i.toLong()))).outcome != Outcome.ALLOW
+		}
+		assertEquals(emptyList(), notAllowed)
 	}
 }

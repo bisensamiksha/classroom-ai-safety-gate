@@ -63,7 +63,7 @@ CLASSIFIER=stub ./gradlew eval   # the same with the stub classifier
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request: the build and all tests (stub classifier, Postgres in Testcontainers), then the labelled safety prompts with OpenAI moderation, using the repo secret `OPENAI_API_KEY`. The score per category is in the run summary. Without the secret that step is skipped. Nobody needs the key to see the result.
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to main: the build and all tests (stub classifier, Postgres in Testcontainers), then the labelled safety prompts with OpenAI moderation, using the repo secret `OPENAI_API_KEY`. The score per category is in the run summary. Without the secret that step is skipped. Nobody needs the key to see the result.
 
 ## How well it works
 
@@ -102,8 +102,8 @@ All decisions, with reasons and the options not chosen, are in `docs/DECISIONS.m
 - Real login, a real AI provider, languages other than English, analytics, data retention (agreed in the session).
 - Picture and file upload (D26): text prompts only; images would need a classifier that reads pictures.
 - A delete endpoint for a student's data (D19): the schema already deletes everything of a student in one cascade.
-- Browser tests (D21), urgent-alert acknowledge, live push, a stricter policy set by the teacher, the model reading earlier messages (D11).
-- Two age bands (middle school stricter than high school), D25: one setting per class would pick a policy file.
+- Browser tests (D21), urgent-alert acknowledge, live push, the model reading earlier messages (D11).
+- Two age bands (middle school stricter than high school), D25: one setting per class would pick a policy file. The two safety levels a teacher picks per class, Standard and Stricter, are built (D31).
 - Prompt Guard 2 (D28): a small local model for jailbreaks, the category OpenAI moderation does not cover. Today the rule families catch them, and every AI reply is checked again.
 
 ## In production: keeping student data inside imagi

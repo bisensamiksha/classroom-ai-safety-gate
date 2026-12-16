@@ -105,6 +105,10 @@ data class Policy(
 	val stricterFighting: List<Rule> = emptyList(),
 	/** What a fighting word does in a Stricter class: a flag, not urgent. */
 	val stricterOutcome: OutcomeSpec = OutcomeSpec(Outcome.FLAG, Severity.NONE, false),
+	/** The verbs of a threat to a real person (D32, `violence-verbs.txt`), regex allowed; the name rule uses them too. */
+	val violenceVerbs: List<String> = emptyList(),
+	/** Titles before a teacher's name (`names.titles`, "Ms Rivera"): the surname alone counts as the name too. */
+	val nameTitles: List<String> = emptyList(),
 ) {
 	fun outcomeFor(category: Category): OutcomeSpec =
 		ruleOutcomes[category] ?: OutcomeSpec(Outcome.BLOCK, Severity.LIGHT, false)

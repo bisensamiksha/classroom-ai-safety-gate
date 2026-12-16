@@ -26,6 +26,7 @@ At imagi, students (12 to 18) build apps with AI, in class, with their teacher. 
 | T3 | Pause one student | after the core flow (D11) | done (d503161) |
 | T4 | Switch off AI for the class | after the core flow (D11) | done (d503161) |
 | T5 | Two age bands (middle school, high school) | after the core flow (D11) | moved to O9 (D25) |
+| T6 | A Standard or Stricter safety level per class, chosen by the teacher | asked for in the take-home (D31) | done (4bf6d98) |
 
 ## Out of scope: not built, on purpose
 
@@ -36,7 +37,7 @@ At imagi, students (12 to 18) build apps with AI, in class, with their teacher. 
 | O3 | Languages other than English, images, files | agreed with the panel; no picture upload confirmed (D26) | language-aware rules and a multimodal classifier |
 | O4 | Analytics, admin across schools | agreed with the panel | reporting tables, admin role |
 | O5 | Data retention, delete endpoint | agreed with the panel (retention); delete later (D19) | a retention job and a delete endpoint (the schema already cascades by student) |
-| O6 | Urgent-alert acknowledge, SSE live push, teacher-made stricter policy, 5-message context | time (D11) | see D11 |
+| O6 | Urgent-alert acknowledge, SSE live push, 5-message context | time (D11) | see D11; the teacher-made stricter level is built as T6 (D31) |
 | O7 | Load balancer, Redis, Postgres replica | one classroom runs on one server | needed for availability and shared rate limits at scale |
 | O8 | Browser tests (Playwright) | time (D21) | a separate `./gradlew e2e` task |
 | O9 | Two age bands (middle school, high school) | time goes to the review and the video (D25) | one setting per class picks a policy file; middle school flags sooner and sends dating topics to the teacher |
@@ -75,4 +76,5 @@ At imagi, students (12 to 18) build apps with AI, in class, with their teacher. 
 - 20:25 Playwright set as future scope (D21).
 - 22:11 T5 (two age bands) moved to future scope O9 (D25).
 - 09:35 Prompt Guard 2 put on standby (O10, D28).
+- 11:17 "Teacher-made stricter policy" taken out of O6: the two safety levels, Standard and Stricter, are built (T6, D31). Age bands stay future scope (O9, D25).
 - Future scope for the video is listed at the top of `docs/DECISIONS.md`.

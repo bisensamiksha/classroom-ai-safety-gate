@@ -73,6 +73,7 @@ Times: session times come from the recording; take-home times from 20:37 on come
 | 10:37 | me | Chose Standard / Stricter per class (not a number), threats to real people always urgent for the teacher, no extra models yet | D31, D32, D33 |
 | 10:55 | me | Task 12 built (senior-implementer, Opus). Caught and fixed a gap in its rule: the guard words let "shoot at my teacher" through. OpenAI eval: held-out 22 of 24 | D31, D32, safety-gate-D22, D23; AI mistake caught |
 | 11:04 | me | OpenAI stalls about 1 call in 60; added a second request after 1.5 s. My first version broke the 2-second rule (D30) and its test caught it | D34; AI mistake caught |
+| 13:53 | me | Pair review round 2 (Sonnet, Opus, blind): 10 real findings; 8 fixed (task 13 by senior-implementer, plus a group-harm rule and a parity test); the reply after a teacher allow waits for Samiksha | review |
 
 ## Checkpoints
 

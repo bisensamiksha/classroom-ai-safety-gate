@@ -434,7 +434,7 @@ What comes next, and why it waits. Each line names the decision behind it.
 ## D29 - The OpenAI key lives in .env locally and as a GitHub Actions secret for CI
 
 - When: 10:01, take-home
-- Chose: Samiksha keeps her key in her own `.env` (ignored by git, `chmod 600`) for local runs and the video, and as the repo secret `OPENAI_API_KEY` for CI. CI runs the build and tests on every push and pull request (stub classifier), then the labelled prompts with OpenAI, with the score in the run summary. The key is never shared: a reviewer runs without a key (stub) or with their own, and sees the OpenAI score in the CI run.
+- Chose: Samiksha keeps her key in her own `.env` (ignored by git, `chmod 600`) for local runs and the video, and as the repo secret `OPENAI_API_KEY` for CI. CI runs the build and tests on every pull request and every push to main (stub classifier), then the labelled prompts with OpenAI, with the score in the run summary. The key is never shared: a reviewer runs without a key (stub) or with their own, and sees the OpenAI score in the CI run.
 - Options: A) the GitHub secret only, no key on the laptop (Claude's suggestion after her worry about sharing); B) both.
 - Why: Samiksha's words: "lets keep it in .env and CI as well. That way I can have it run in local". Her worry was having to share the key by email; neither place shares it.
 - Cost: one more place to rotate the key. In production the key would come from a secrets manager.
@@ -488,6 +488,7 @@ What comes next, and why it waits. Each line names the decision behind it.
 - Why: a flagged AI reply cannot be allowed by the teacher (it goes straight to "reply blocked"), so a fighting word in the reply of a game the teacher allowed would always block it, which breaks Stricter's promise "wait for you to allow them". In coding prompts "the Enemy class" is a code class; an urgent alert there would teach teachers to ignore urgent alerts.
 - Cost if wrong: a reply full of fighting words in a Stricter class reaches the student once the teacher allowed the prompt.
 - Added during the build (ruling, Claude): a target right after with, for, after, before, at, in, from, during, to or like is not the one attacked ("shoot hoops after school", "kill zombies with my friends", "a shooting game for my teacher"), so "heart attack at school" is allowed. Aiming at a person stays urgent: "shoot at my teacher" and "throw a bomb at the principal" have their own rules, because there "at" names the one attacked. Cost: "kill zombies at my school" is not flagged by this rule.
+- Changed after the second pair review (ruling, Claude): the guard word counts anywhere between the verb and the target, also before an adjective or a name ("a shooting game for my little brother", "kill zombies with Leo"), and the verb and the target must be in one clause (no , . ; : ! ? or line break between them). The name rule uses the same gap and the same verb list (`policy/violence-verbs.txt`), and has the two "aiming at" forms too ("shoot at Ava"). "shoot everyone in my class" is caught by `shoot-up`. Cost: a threat with a guard word before the target, like "attack the kids at my school", is not caught by this rule; it relies on the other rules and the classifier.
 - Status: ruling (Claude)
 
 ## D34 - One extra OpenAI request when the first stalls

@@ -11,6 +11,7 @@ import java.util.regex.Pattern
  * fallbacks in code, and those fallbacks are the safe values.
  *
  * Line files: one entry per line; blank lines and lines starting with `#` are skipped.
+ * In a rule file, `{violence-verbs}` stands for the verbs of `violence-verbs.txt` as one group (D32).
  */
 object PolicyLoader {
 
@@ -24,11 +25,15 @@ object PolicyLoader {
 
 	private val RULE_ID = Regex("[a-z0-9][a-z0-9-]*")
 	private val WS = Regex("\\s+")
+	private const val VIOLENCE_VERBS = "{violence-verbs}"
 
 	fun load(helpline: String = ""): Policy {
 		val props = Properties().apply { load(StringReader(read("gate.properties"))) }
 
-		val rules = REGEX_CATEGORIES.associateWith { ruleFile("rules/${it.slug()}.txt", "rules:${it.slug()}") }
+		val violenceVerbs = lines("violence-verbs.txt")
+		require(violenceVerbs.isNotEmpty()) { "policy/violence-verbs.txt: no verbs" }
+		val placeholders = mapOf(VIOLENCE_VERBS to "(?:${violenceVerbs.joinToString("|")})")
+		val rules = REGEX_CATEGORIES.associateWith { ruleFile("rules/${it.slug()}.txt", "rules:${it.slug()}", placeholders) }
 		val tagNames = props.getProperty("tags").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
 		val tags = tagNames.associateWith { ruleFile("tags/$it.txt", "rules:$it") }
 
@@ -80,6 +85,8 @@ object PolicyLoader {
 			stricterFighting = ruleFile("stricter/fighting.txt", "stricter:fighting"),
 			stricterOutcome = props.getProperty("outcome.VIOLENCE.stricter")?.let { outcomeSpec(it, "outcome.VIOLENCE.stricter") }
 				?: OutcomeSpec(Outcome.FLAG, Severity.NONE, false),
+			violenceVerbs = violenceVerbs,
+			nameTitles = props.getProperty("names.titles").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() },
 		)
 	}
 
@@ -99,12 +106,13 @@ object PolicyLoader {
 	/** Case-insensitive for all scripts. A pattern can switch this off for a part with `(?-i:...)`. */
 	fun compile(regex: String): Pattern = Pattern.compile(regex, Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE)
 
-	/** `<id>: <regex>` lines. The same id may appear on several lines. */
-	private fun ruleFile(name: String, idPrefix: String): List<Rule> =
+	/** `<id>: <regex>` lines. The same id may appear on several lines. Each [placeholders] key is replaced by its value. */
+	private fun ruleFile(name: String, idPrefix: String, placeholders: Map<String, String> = emptyMap()): List<Rule> =
 		lines(name).mapIndexed { index, line ->
 			val (id, regex) = splitOnce(line, ':', name, index)
 			require(RULE_ID.matches(id)) { "policy/$name entry ${index + 1}: bad rule id" }
-			Rule("$idPrefix:$id", compileAt(regex, name, index))
+			val filled = placeholders.entries.fold(regex) { text, (key, value) -> text.replace(key, value) }
+			Rule("$idPrefix:$id", compileAt(filled, name, index))
 		}
 
 	/** `<CATEGORY> <score>: <regex>` lines. */

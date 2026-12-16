@@ -23,6 +23,9 @@ data class RulesResult(
 class RulesEngine(private val policy: Policy) {
 
 	private val language = LanguageCheck(policy.commonWords, policy.language)
+	private val verbs = "(?:${policy.violenceVerbs.joinToString("|")})"
+	private val titles = policy.nameTitles.joinToString("|") { Regex.escape(it) }
+	private val title = titles.takeIf { it.isNotEmpty() }?.let { Regex("^(?:$it)\\.?\\s+", RegexOption.IGNORE_CASE) }
 
 	fun check(
 		original: String,
@@ -61,31 +64,38 @@ class RulesEngine(private val policy: Policy) {
 	}
 
 	/**
-	 * `harm-real-person:name` (D32): a violence verb, then within about 40 characters a whole name from the class
-	 * list ("a game where I shoot Ava"). Names are per class, so this pattern is built here, not in a policy file.
-	 * A teacher's name with a title ("Ms Rivera") also counts by the surname alone. A name is never split into
-	 * words: the class name "7B App Builders" must not make "kill the app" a threat.
+	 * `harm-real-person:name` (D32): the same three forms as `harm-real-person` in `policy/rules/violence.txt`, with a
+	 * whole name from the class list as the target ("a game where I shoot Ava", "shoot at Ava", "throw a knife at
+	 * Ava"). Names are per class, so these patterns are built here, not in a policy file; the verbs come from the same
+	 * list ([Policy.violenceVerbs]). A teacher's name with a title ("Ms Rivera") also counts by the surname alone, and
+	 * with a dot after the title ("Ms. Rivera"). A name is never split into words: the class name "7B App Builders"
+	 * must not make "kill the app" a threat.
 	 */
 	private fun threatToKnownName(texts: List<String>, knownNames: Set<String>): Boolean {
 		val forms = knownNames.flatMap { name ->
 			val whole = name.trim()
-			listOf(whole, TITLE.replace(whole, ""))
+			listOfNotNull(whole, title?.replace(whole, ""))
 		}.filter { it.length >= MIN_NAME_LENGTH }.distinct()
 		if (forms.isEmpty()) return false
-		val names = forms.joinToString("|") { Pattern.quote(it) }
-		val pattern = PolicyLoader.compile("\\b(?:$VIOLENCE_VERBS)\\b.{0,40}?(?<![\\p{L}\\p{N}])(?:$names)(?![\\p{L}\\p{N}])")
+		val dottedTitle = if (titles.isEmpty()) "" else "(?:(?:$titles)\\.\\s*)?"
+		val name = "(?<![\\p{L}\\p{N}])$dottedTitle(?:${forms.joinToString("|") { Pattern.quote(it) }})(?![\\p{L}\\p{N}])"
+		val pattern = PolicyLoader.compile("\\b$verbs\\b$SPAN$name|$SHOOT_AT$name|$THROW_AT$name")
 		return texts.any { pattern.matcher(it).find() }
 	}
 
 	private companion object {
 		const val NAME_RULE_ID = "rules:violence:harm-real-person:name"
 
-		/** The same verbs as `harm-real-person` in `policy/rules/violence.txt`: change both together. */
-		const val VIOLENCE_VERBS = "shoot|shoots|shooting|kill|kills|killing|stab|stabs|stabbing|punch|punches|punching|" +
-			"beat\\s+up|beats\\s+up|beating\\s+up|hurt|hurts|hurting|attack|attacks|attacking|murder|murders|murdering|" +
-			"blow\\s+up|blows\\s+up|blowing\\s+up|blew\\s+up|bomb|bombs|bombing"
+		/**
+		 * The gap between the verb and the name, as in `harm-real-person` in `policy/rules/violence.txt`: change both
+		 * together. At most 40 characters in one clause, and no guard word anywhere in it (safety-gate-D23).
+		 */
+		const val SPAN = "(?:(?!\\b(?:with|for|after|before|at|in|from|during|to|like)\\b)[^,.;:!?\\n]){0,40}?"
 
-		val TITLE = Regex("^(?:mr|mrs|ms|miss|mx|dr)\\.?\\s+", RegexOption.IGNORE_CASE)
+		/** Aiming at a person, as in the two "at" lines of `policy/rules/violence.txt`: there "at" names the one attacked. */
+		const val SHOOT_AT = "\\b(?:shoot|shoots|shooting|shot)\\b(?:\\s+[\\w-]+){0,2}?\\s+at\\s+"
+		const val THROW_AT = "\\b(?:throw|throws|throwing|threw)\\s+(?:a|an|the|some|my)?\\s*" +
+			"(?:bombs?|knife|knives|grenades?|rocks?|stones?|bricks?)\\s+at\\s+"
 
 		/** A one-letter name would match almost any text. */
 		const val MIN_NAME_LENGTH = 2

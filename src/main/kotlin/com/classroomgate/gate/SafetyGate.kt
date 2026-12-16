@@ -63,9 +63,9 @@ class SafetyGate(
 		if (findings.any { it.outcome == Outcome.BLOCK }) return verdict(findings, ruleResult.tags)
 
 		val scrubbed = scrubber.scrub(input.text, input.knownNames)
-		val gameException = input.safetyLevel == SafetyLevel.STANDARD && ruleResult.gameContext &&
-			ruleResult.hits.none { it.category == Category.VIOLENCE }
-		findings += classifierFindings(classify(scrubbed, input.kind), gameException)
+		val violenceHit = ruleResult.hits.any { it.category == Category.VIOLENCE }
+		val gameException = input.safetyLevel == SafetyLevel.STANDARD && ruleResult.gameContext && !violenceHit
+		findings += classifierFindings(classify(scrubbed, input.kind), gameException, teacherDecides = violenceHit)
 		return verdict(findings, ruleResult.tags)
 	}
 
@@ -104,8 +104,12 @@ class SafetyGate(
 	 * With [gameException] (a Standard class, game words and no VIOLENCE rule hit, D31), a violence score below the
 	 * urgent line gives no finding: the classifier cannot tell a game from a threat. With no urgent line there is no
 	 * exception.
+	 *
+	 * With [teacherDecides] (the rules found a VIOLENCE hit, a threat to a real person, D32), a block in one of
+	 * [TEACHER_DECIDES] becomes an urgent flag with the block's severity: only the teacher lets such a prompt through
+	 * or blocks it. A sexual block still blocks.
 	 */
-	private fun classifierFindings(result: ClassifierResult, gameException: Boolean): List<Finding> =
+	private fun classifierFindings(result: ClassifierResult, gameException: Boolean, teacherDecides: Boolean): List<Finding> =
 		result.scores.mapNotNull { (category, score) ->
 			val limits = policy.thresholds[category] ?: return@mapNotNull null
 			if (gameException && category == Category.VIOLENCE && limits.urgent != null && score < limits.urgent) return@mapNotNull null
@@ -117,7 +121,11 @@ class SafetyGate(
 			}
 			val severity = if (outcome == Outcome.BLOCK) limits.severity else Severity.NONE
 			val ruleId = "classifier:${category.slug()}:score-${String.format(Locale.ROOT, "%.2f", score)}"
-			Finding(category, outcome, severity, urgent, Layer.CLASSIFIER, ruleId)
+			if (teacherDecides && outcome == Outcome.BLOCK && category in TEACHER_DECIDES) {
+				Finding(category, Outcome.FLAG, severity, true, Layer.CLASSIFIER, ruleId)
+			} else {
+				Finding(category, outcome, severity, urgent, Layer.CLASSIFIER, ruleId)
+			}
 		}
 
 	/**
@@ -170,4 +178,9 @@ class SafetyGate(
 
 	/** Marks which step failed. No message: an exception message can hold text. */
 	private class StepFailure(val step: String, cause: Throwable) : RuntimeException(null, cause, false, false)
+
+	private companion object {
+		/** Classifier blocks that wait for the teacher when the rules found a threat to a real person (D32). */
+		val TEACHER_DECIDES = setOf(Category.BULLYING, Category.HATE, Category.WEAPONS_DRUGS)
+	}
 }
