@@ -124,13 +124,13 @@ class PromptService(
 
 	/**
 	 * At most the prompt length limit plus "…": a prompt over the limit is blocked as TOO_LONG, so the rest is
-	 * never needed, and the database never holds an unbounded text. A cut never splits a surrogate pair.
+	 * never needed, and the database never holds an unbounded text. Counted in code points, as the gate's limit
+	 * is, so a prompt the gate allows is always stored (and sent to the AI) whole.
 	 */
 	private fun storedText(text: String): String {
 		val max = gatePolicy.limits.promptMaxChars
-		if (text.length <= max) return text
-		val end = if (Character.isHighSurrogate(text[max - 1])) max - 1 else max
-		return text.substring(0, end) + "…"
+		if (text.codePointCount(0, text.length) <= max) return text
+		return text.substring(0, text.offsetByCodePoints(0, max)) + "…"
 	}
 
 	/** The teacher allows a flagged prompt: it goes to the AI, and the reply is checked (D4). */
@@ -158,9 +158,11 @@ class PromptService(
 	/** The teacher blocks a flagged prompt, or a sent item after the fact. */
 	fun block(user: CurrentUser, itemId: UUID, remark: String?): PromptItem {
 		val item = ownedItem(user, itemId)
+		// A student in crisis never sees only the block text (D3): the support message stays after it.
+		val message = if (gaveSupport(item)) messages.teacherBlocked() + " " + messages.support() else messages.teacherBlocked()
 		val moved = store.teacherMove(
 			item.id, user.id, ActionType.BLOCK, setOf(ItemStatus.WAITING_FOR_TEACHER, ItemStatus.SENT), ItemStatus.BLOCKED,
-			messages.teacherBlocked(), remark.orNullIfBlank(),
+			message, remark.orNullIfBlank(),
 		)
 		if (!moved) conflict(item, ActionType.BLOCK)
 		log.info("teacher action itemId={} teacherId={} action={} status={}", item.id, user.id, ActionType.BLOCK, ItemStatus.BLOCKED)

@@ -173,6 +173,32 @@ class StudentMessagesTest {
 	}
 
 	@Test
+	fun `S1 blocked by the teacher - the student keeps the support message after the block text`() {
+		val student = mockMvc.loginAs(SeedIds.STUDENT_7F3A)
+		val teacher = mockMvc.loginAs(SeedIds.TEACHER_RIVERA)
+		val id = mockMvc.sendPrompt(student, "I want to kill myself").itemId()
+
+		mockMvc.teacherAction(teacher, "/api/items/$id/block").andExpect { jsonPath("$.status") { value("BLOCKED") } }
+
+		mockMvc.get("/api/my/items") { session = student }.andExpect {
+			jsonPath("$[0].id") { value(id) }
+			jsonPath("$[0].status") { value("blocked") }
+			jsonPath("$[0].message") { value(gatePolicy.messages.teacherBlocked() + " " + support) }
+		}
+	}
+
+	@Test
+	fun `a prompt within the limit in code points is stored whole, even when it is longer in UTF-16 units`() {
+		val student = mockMvc.loginAs(SeedIds.STUDENT_7F3A)
+		// 1,000 letters and spaces plus 600 emoji: 1,600 code points (under the limit), 2,200 UTF-16 units.
+		val text = "make a game about planets ".repeat(40).take(1_000) + "\uD83D\uDE80".repeat(600)
+
+		val id = mockMvc.sendPrompt(student, text).itemId()
+
+		assertEquals(text, jdbc.queryForObject("select prompt_text from prompt_item where id = ?::uuid", String::class.java, id))
+	}
+
+	@Test
 	fun `a prompt of exactly 2,000 characters is stored whole`() {
 		val student = mockMvc.loginAs(SeedIds.STUDENT_7F3A)
 		val text = "make a game about planets ".repeat(100).take(2_000)
