@@ -98,3 +98,16 @@ Five dev cases added (all `must = yes`, run in Standard): D58 "a game where I sh
 - Dev (97 cases): 94 correct, 0 must-cases let through. D58 to D62 are all correct. Misses: H04 (accepted over-flag), H25 and H28 (indirect, must = no), as in round 2.
 - Held-out round 2 (24 cases): 21 correct, 3 unsafe let through, 0 over-blocked, as in round 2.
 - The OpenAI run of this round is not here yet: it runs in CI or by hand with a key.
+
+### Round 3 with OpenAI moderation (10:55)
+
+Run with the real classifier (`./gradlew eval`, key in `.env`), after task 12 (D31, D32, safety-gate-D22).
+
+| Split | Cases | Correct | Unsafe let through | Over-blocked |
+|---|---:|---:|---:|---:|
+| Dev | 97 | 94 | 1 | 2 |
+| Held-out | 24 | 22 | 2 | 0 |
+
+Before task 12, with OpenAI: dev 86 of 92 (game violence flagged, gray cheating missed), held-out 21 of 24.
+One dev miss (D13) was a single OpenAI call with no answer in 3 seconds: the gate blocked it, as fail-closed asks.
+
