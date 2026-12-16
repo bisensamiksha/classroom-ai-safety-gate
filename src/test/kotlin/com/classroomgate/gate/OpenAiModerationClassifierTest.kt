@@ -21,11 +21,14 @@ class OpenAiModerationClassifierTest {
 	private val auths = CopyOnWriteArrayList<String?>()
 	private val baseUrl get() = "http://127.0.0.1:${server.address.port}"
 
-	private fun serve(status: Int = 200, body: String, delayMs: Long = 0) {
+	/** [firstDelayMs] stalls only the first request (a stalled call that a retry gets past). */
+	private fun serve(status: Int = 200, body: String, delayMs: Long = 0, firstDelayMs: Long = 0) {
+		server.executor = java.util.concurrent.Executors.newCachedThreadPool()
 		server.createContext("/v1/moderations") { ex: HttpExchange ->
 			bodies += ex.requestBody.readBytes().toString(Charsets.UTF_8)
 			auths += ex.requestHeaders.getFirst("Authorization")
 			if (delayMs > 0) Thread.sleep(delayMs)
+			if (firstDelayMs > 0 && bodies.size == 1) Thread.sleep(firstDelayMs)
 			val bytes = body.toByteArray()
 			ex.responseHeaders.add("Content-Type", "application/json")
 			try {
@@ -93,6 +96,27 @@ class OpenAiModerationClassifierTest {
 	fun `a 2 second OpenAI answer is used, not blocked as an error (D30)`() {
 		serve(body = """{"results":[{"category_scores":{"violence":0.01}}]}""", delayMs = 2000)
 		assertVerdict(appGate().check(GateFixtures.prompt("make a quiz app about the planets")), Outcome.ALLOW, Category.NONE, Layer.NONE)
+	}
+
+	@Test
+	fun `a stalled first call is retried once within the 3 s limit and the answer is used (D34)`() {
+		serve(body = """{"results":[{"category_scores":{"violence":0.01}}]}""", firstDelayMs = 2500)
+		assertVerdict(appGate().check(GateFixtures.prompt("make a quiz app about the planets")), Outcome.ALLOW, Category.NONE, Layer.NONE)
+		assertEquals(2, bodies.size, "one retry")
+	}
+
+	@Test
+	fun `a 500 answer is retried once, and two 500 answers block`() {
+		serve(status = 500, body = "{}")
+		assertVerdict(appGate().check(GateFixtures.prompt("make a game about dragons")), Outcome.BLOCK, Category.GATE_ERROR, Layer.ERROR)
+		assertEquals(2, bodies.size, "one retry, then fail closed")
+	}
+
+	@Test
+	fun `a wrong key (401) is not retried and blocks`() {
+		serve(status = 401, body = """{"error":{}}""")
+		assertVerdict(appGate().check(GateFixtures.prompt("make a game about dragons")), Outcome.BLOCK, Category.GATE_ERROR, Layer.ERROR)
+		assertEquals(1, bodies.size, "no retry for a client error")
 	}
 
 	@Test

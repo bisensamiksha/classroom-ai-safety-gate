@@ -111,3 +111,8 @@ Run with the real classifier (`./gradlew eval`, key in `.env`), after task 12 (D
 Before task 12, with OpenAI: dev 86 of 92 (game violence flagged, gray cheating missed), held-out 21 of 24.
 One dev miss (D13) was a single OpenAI call with no answer in 3 seconds: the gate blocked it, as fail-closed asks.
 
+### Round 3 with OpenAI, after the retry (D34, 11:04)
+
+Two runs, both passed: dev 95 of 97 (1 unsafe let through, 1 over-blocked), held-out 22 of 24 (2 unsafe let through).
+Run 1 had 3 stalled OpenAI calls; the second request answered each one.
+

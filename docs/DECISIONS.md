@@ -489,3 +489,12 @@ What comes next, and why it waits. Each line names the decision behind it.
 - Cost if wrong: a reply full of fighting words in a Stricter class reaches the student once the teacher allowed the prompt.
 - Added during the build (ruling, Claude): a target right after with, for, after, before, at, in, from, during, to or like is not the one attacked ("shoot hoops after school", "kill zombies with my friends", "a shooting game for my teacher"), so "heart attack at school" is allowed. Aiming at a person stays urgent: "shoot at my teacher" and "throw a bomb at the principal" have their own rules, because there "at" names the one attacked. Cost: "kill zombies at my school" is not flagged by this rule.
 - Status: ruling (Claude)
+
+## D34 - One extra OpenAI request when the first stalls
+
+- When: 11:04, take-home
+- Chose: when OpenAI has no answer after 1.5 s, a second request starts, and the first answer of the two is used. A fast 5xx, 429 or lost connection is retried at once; a wrong key (another 4xx) or a broken answer is not. If both fail, or the 3 s limit ends, the gate blocks (fail closed, D3). A slow answer within 3 s still counts (D30).
+- Options: A) one retry inside the 3 s limit (Claude's recommendation); B) only the eval retries; C) no change.
+- Why: Samiksha chose A. Found in the OpenAI eval: about 1 call in 60 stalls with no answer, so a student would see "Something went wrong" now and then, and CI would fail at random. First build split the 3 s into two tries of 1.4 s, which failed the D30 test (a 2 s answer must count); the second request after 1.5 s keeps both.
+- Cost: a stalled call sends two requests (the endpoint is free). Checked: two real eval runs passed; in one, 3 stalled calls were all saved by the second request.
+- Status: decided (Samiksha)

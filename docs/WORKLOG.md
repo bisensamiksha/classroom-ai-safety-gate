@@ -72,6 +72,7 @@ Times: session times come from the recording; take-home times from 20:37 on come
 | 10:37 | me | OpenAI eval failed 2 dev must-cases: game violence flagged (zombies 0.77 vs knife threat 0.43), and no cheating category | event |
 | 10:37 | me | Chose Standard / Stricter per class (not a number), threats to real people always urgent for the teacher, no extra models yet | D31, D32, D33 |
 | 10:55 | me | Task 12 built (senior-implementer, Opus). Caught and fixed a gap in its rule: the guard words let "shoot at my teacher" through. OpenAI eval: held-out 22 of 24 | D31, D32, safety-gate-D22, D23; AI mistake caught |
+| 11:04 | me | OpenAI stalls about 1 call in 60; added a second request after 1.5 s. My first version broke the 2-second rule (D30) and its test caught it | D34; AI mistake caught |
 
 ## Checkpoints
 
