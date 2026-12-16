@@ -33,7 +33,7 @@ At imagi, students (12 to 18) build apps with AI, in class, with their teacher. 
 |---|---|---|---|
 | O1 | Real AI provider (Lovable) | agreed with the panel | an adapter behind the same AI interface |
 | O2 | Real login | agreed with the panel | rostering (Edlink, Google Classroom) |
-| O3 | Languages other than English, images, files | agreed with the panel | language-aware rules and a multimodal classifier |
+| O3 | Languages other than English, images, files | agreed with the panel; no picture upload confirmed (D26) | language-aware rules and a multimodal classifier |
 | O4 | Analytics, admin across schools | agreed with the panel | reporting tables, admin role |
 | O5 | Data retention, delete endpoint | agreed with the panel (retention); delete later (D19) | a retention job and a delete endpoint (the schema already cascades by student) |
 | O6 | Urgent-alert acknowledge, SSE live push, teacher-made stricter policy, 5-message context | time (D11) | see D11 |

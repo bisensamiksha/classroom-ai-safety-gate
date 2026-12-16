@@ -62,6 +62,9 @@ Times: session times come from the recording; take-home times from 20:37 on come
 | 22:11 | Claude | S11 changed to a light block marked as a repeat; test added that self-harm in a repeat still alerts | 164 tests pass |
 | 23:12 | agent:senior-implementer | Cleanup before the pull request: 19 findings from four review agents (reuse, simplification, efficiency, layering), no behaviour change | 164 tests pass; eval unchanged; pages skip polling while the tab is hidden |
 | 09:01 | Claude | UI check in a browser at 390, 768 and 1440 px: the student page showed a blocked prompt's text (with the phone number) again; fixed, and the missing icon request removed | Repo rule: never echo the blocked text |
+| 08:58 | agent:reviewer-sonnet, agent:reviewer-opus | Blind pair review of the whole branch | 11 findings after merging, all real: none needed a decision from Samiksha |
+| 09:07 | me | Text prompts only: no picture upload in the prototype | D26 |
+| 09:22 | agent:senior-implementer | Fixed all 11 review findings in six groups, tests first | 180 tests pass (was 164); eval scores unchanged; Docker start checked |
 
 ## Checkpoints
 

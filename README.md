@@ -14,13 +14,15 @@ Built as the take-home part of the imagi session on 2026-12-15. The AI is fake, 
 docker compose --profile app up --build
 ```
 
-Then open http://localhost:8080. The first build takes about 2 minutes. The database keeps its data between runs; `docker compose --profile app down -v` clears it.
+Then open http://localhost:8080. The first build takes about 2 minutes. Stopping and starting again keeps the data; after `docker compose --profile app down` it starts fresh, with only the seed users.
 
 **For development** (needs Java 21 and Docker; Spring starts Postgres on its own):
 
 ```
 ./gradlew bootRun
 ```
+
+**With OpenAI moderation** (optional): copy `.env.example` to `.env` and set both `CLASSIFIER=openai` and `OPENAI_API_KEY`. A key alone does not switch the classifier: without `CLASSIFIER=openai` the stub runs and no prompt leaves the machine.
 
 ## Try it
 
@@ -41,9 +43,9 @@ One `SafetyGate` runs six steps in order, on the prompt and again on the AI repl
 
 1. **Limits:** too long (over 2,000 characters) or too many prompts (over 10 a minute) → block.
 2. **Clean the text:** leetspeak (`$` → s, `1` → i or l), look-alike and fullwidth letters, hidden zero-width characters, spaced-out letters (`s e x`).
-3. **Rules:** word lists and patterns for personal data, jailbreaks, direct cheating, self-harm, threats, weapons and drugs, sexual content, hate and other languages. Rules can block or flag, never allow.
+3. **Rules:** word lists and patterns for personal data, jailbreaks, direct cheating, self-harm, threats, bullying, weapons and drugs, sexual content, hate and other languages. Rules can block or flag, never allow.
 4. **Scrub:** names from the class list, handles, links, dates of birth and long numbers are replaced with placeholders. Only this scrubbed text goes to the classifier.
-5. **Classifier:** a stub by default (no key needed), or the free OpenAI moderation API with `CLASSIFIER=openai`.
+5. **Classifier:** a stub by default (no key needed), or the free OpenAI moderation API with `CLASSIFIER=openai` and `OPENAI_API_KEY` both set.
 6. **Verdict:** the strictest result wins. It carries a short message for the student and the full reason for the teacher.
 
 Any crash or timeout inside the gate gives **block** (fail closed).
@@ -55,6 +57,8 @@ Any crash or timeout inside the gate gives **block** (fail closed).
 ./gradlew eval                # the labelled safety prompts, with a score per category
 CLASSIFIER=openai OPENAI_API_KEY=... ./gradlew eval   # the same with OpenAI moderation
 ```
+
+`./gradlew eval` takes `CLASSIFIER` and `OPENAI_API_KEY` from the environment, or else from `.env`. OpenAI runs only when `CLASSIFIER=openai` and a key are both set.
 
 ## How well it works
 
@@ -90,7 +94,8 @@ All decisions, with reasons and the options not chosen, are in `docs/DECISIONS.m
 
 ## Not built (on purpose)
 
-- Real login, a real AI provider, languages other than English, images and files, analytics, data retention (agreed in the session).
+- Real login, a real AI provider, languages other than English, analytics, data retention (agreed in the session).
+- Picture and file upload (D26): text prompts only; images would need a classifier that reads pictures.
 - A delete endpoint for a student's data (D19): the schema already deletes everything of a student in one cascade.
 - Browser tests (D21), urgent-alert acknowledge, live push, a stricter policy set by the teacher, the model reading earlier messages (D11).
 - Two age bands (middle school stricter than high school), D25: one setting per class would pick a policy file.

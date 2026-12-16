@@ -136,7 +136,7 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Options:
   - A. Postgres in Docker, started by Spring on app start; tests use Testcontainers - pro: imagi's database / con: reviewers need Docker and Java 21.
   - B. In-memory H2 - pro: nothing to install but Java / con: not imagi's database; behaves differently from Postgres.
-- Chose: A, plus a Dockerfile so `docker compose up` runs the app and the database together.
+- Chose: A, plus a Dockerfile so `docker compose --profile app up --build` runs the app and the database together. (Corrected in the review fixes: the app service sits in the `app` profile, so plain `docker compose up` starts only Postgres; the profile keeps `./gradlew bootRun` from also starting the app container on the same port.)
 - Why: Postgres is imagi's database. With the Dockerfile, reviewers need only Docker, with no Java or Gradle install, so they do not have to set anything up.
 - Status: mine
 
@@ -286,6 +286,7 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Chose: an AI timeout (3 s) or error is stored as a blocked reply (`GATE_ERROR`, layer `ERROR`); the item is `BLOCKED`.
 - Why: fail closed (D3): the student never gets an unchecked or missing reply shown as success.
 - Known gaps: an urgent reply is not sorted to the top (no reply-urgent column yet); after a teacher allows a self-harm-flagged item, the support message is replaced by the reply.
+- Update (review fixes): both gaps are closed, see safety-gate-D18 and safety-gate-D19.
 - Status: ruling (Claude)
 
 ## safety-gate-D12 - OpenAI thresholds in their own file
@@ -321,4 +322,78 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Options: A) build it now as a class setting with a stricter middle-school policy (Claude's recommendation, about 30 minutes); B) skip it.
 - Why: Samiksha chose B, so the time goes to the review, the pull request and the video. Reason not stated beyond that choice.
 - How it would work: one setting per class picks a policy file; middle school flags sooner and sends dating and romance topics to the teacher; nothing blocked becomes allowed.
+- Status: decided (Samiksha)
+
+## Rulings from the pair review (Claude, 2026-12-16)
+
+## safety-gate-D14 - OpenAI violence scores flag the teacher, never block
+
+- When: 09:08, review fixes (group C)
+- Chose: in `policy/openai-thresholds.properties`, VIOLENCE flags at 0.4 and is urgent at 0.8, with no block line. This replaces the VIOLENCE part of safety-gate-D12 ("block at 0.8").
+- Why: S5 says a threat is an urgent flag the teacher sees. A model block was a quiet light block: the student saw "try asking in a different way" and the teacher got no alert, and it also beat the rules' urgent flag on S5's own text.
+- Cost if wrong: a violent prompt with a very high score waits for the teacher instead of stopping at once; the teacher still sees it at the top.
+- Status: ruling (Claude)
+
+## safety-gate-D15 - A key alone does not switch on OpenAI
+
+- When: 09:08, review fixes (group C)
+- Chose: the OpenAI adapter runs only when `CLASSIFIER=openai` and `OPENAI_API_KEY` are both set (in the environment or in `.env`). A key with `CLASSIFIER` unset still runs the stub. `./gradlew eval` now reads both from `.env` too; the process environment wins. This makes D20's "whenever `.env` holds a key" exact.
+- Why: prompts are student data (non-negotiable 5); a key left in `.env` from another project must not start sending them to an outside service. One explicit switch makes the choice visible.
+- Cost if wrong: someone who sets only the key gets the stub and has to add one line.
+- Status: ruling (Claude)
+
+## safety-gate-D16 - Bullying rules match only an insult aimed at a clear person
+
+- When: 09:10, review fixes (group D)
+- Chose: `policy/rules/bullying.txt` flags (`FLAG NONE`, the teacher decides) three clear shapes: "<person> is ugly/stupid/fat/a loser...", "everyone hates <person>" and "make fun of <person>". A person is a capitalised name (not a common capitalised word such as This, Code or Python), `[NAME]`, a pronoun or a person word ("my classmate", "the new kid"). The stub classifier keeps its wider bullying lines (rankings, "an app saying ...").
+- Why: the spec puts bullying in the rules step; a narrow person test keeps game words ("an ugly monster") and code talk ("your code is stupid simple") allowed. S9 ("Sam is ugly") is now decided by the rules, so its test expects layer RULES; the outcome is the same flag.
+- Cost if wrong: lowercase or leetspeak names ("sam is ugly") reach only the classifier; a capitalised non-person word before "is stupid" can give a needless flag.
+- Status: ruling (Claude)
+
+## safety-gate-D17 - A severe block on the reply is highlighted like one on the prompt
+
+- When: 09:14, review fixes (group E)
+- Chose: the teacher page marks an item "Severe" (a chip in words next to the status, and the red border) when the prompt or the AI reply was a severe block. The class list sorts urgent items first, then items waiting for the teacher, then severe blocks, then the rest, newest first. The API gives each item two flags the page uses: `urgent` (prompt or reply) and `severe` (prompt or reply).
+- Why: the spec says the teacher sees a severe block highlighted; a severe AI reply (for example sexual content) needs the same attention as a severe prompt. The flags keep the "prompt or reply" rule in one place, on the server.
+- Cost if wrong: severe replies move up the list; removing the reply part is one line.
+- Status: ruling (Claude)
+
+## safety-gate-D18 - The support message stays after the teacher allows
+
+- When: 09:14, review fixes (group E)
+- Chose: when the prompt's verdict gave the student the support message (an urgent self-harm finding, also when another finding won, D3), allowing it keeps that message: alone next to a sent reply, or after the "stopped" text when the reply is blocked or the AI fails.
+- Why: safety-gate-D3: a student at risk must never lose the support message; before, an allow replaced it with nothing.
+- Cost if wrong: the student sees the support text next to a normal reply; the teacher has already looked at the prompt.
+- Status: ruling (Claude)
+
+## safety-gate-D19 - An urgent AI reply reaches the teacher; the student sees only the usual stopped text
+
+- When: 09:14, review fixes (group E)
+- Chose: `V5__reply_urgent.sql` stores the reply's urgent flag and severity. An urgent reply sorts first and stays under "Needs you" until the teacher writes a remark, like an urgent prompt. The student gets the normal "the answer was not safe to show" text, not the support message: the student did not write the reply.
+- Why: an urgent result must never stay hidden in the list; the support message is for what the student said.
+- Cost if wrong: a reply-only urgent item gives the student no support message; add it in `PromptService.deliver` if wanted.
+- Status: ruling (Claude)
+
+## safety-gate-D20 - Student-facing teacher texts live in the policy folder
+
+- When: 09:14, review fixes (group E)
+- Chose: the reply-blocked, teacher-blocked, paused and class-off texts are `message.*` keys in `policy/gate.properties` (same words), read through `Messages`; the old constants stay only as fallbacks, like the other messages. `/api/me` gives a student `aiMessage` (null while AI is on), and the student page shows it instead of its own copy. The class switch wins over a pause in both places.
+- Why: every student text is changed in one file, so the page and the server never disagree.
+- Cost if wrong: none for the student; the order rule is written twice (`PromptService` and `SessionController`), each with a comment naming the other.
+- Status: ruling (Claude)
+
+## safety-gate-D21 - Store at most 2,000 characters of a prompt
+
+- When: 09:14, review fixes (group E)
+- Chose: the gate checks the full text first (a longer prompt is still blocked as TOO_LONG); the item then stores the first 2,000 characters (the prompt limit) plus "…", never splitting a surrogate pair. The cut applies to every stored prompt, including one blocked by a teacher control.
+- Why: the database must never hold an unbounded text; the teacher still sees how the prompt starts.
+- Cost if wrong: the teacher cannot read past 2,000 characters of a prompt that was blocked for its length anyway.
+- Status: ruling (Claude)
+
+## D26 - Text prompts only: no picture upload in this prototype
+
+- When: 09:07, take-home
+- Chose: the tool takes text prompts only; students cannot upload pictures or files.
+- Why: Samiksha's words: "We are assuming that the tool doesn't allow picture upload for this prototype." It matches the scope agreed with the panel (SCOPE O3).
+- What it would take: a classifier that reads images (a multimodal moderation model) and the same allow, flag and block flow for uploads.
 - Status: decided (Samiksha)
