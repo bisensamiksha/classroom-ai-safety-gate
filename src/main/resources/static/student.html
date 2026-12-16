@@ -14,14 +14,16 @@
 </header>
 <main>
   <div id="banner" class="note" role="status" hidden></div>
-  <h2>What do you want to build?</h2>
-  <label for="text" class="muted">Write your idea below.</label>
-  <textarea id="text" maxlength="2000"></textarea>
-  <div class="row"><button id="send" class="primary" type="button">Send</button></div>
-  <div id="error" class="error" hidden></div>
+  <section class="composer">
+    <h2>What do you want to build?</h2>
+    <label for="text" class="muted">Write your idea below.</label>
+    <textarea id="text" maxlength="2000"></textarea>
+    <div class="row"><button id="send" class="primary" type="button">Send</button></div>
+    <div id="error" class="error" hidden></div>
+  </section>
   <h2>Your ideas</h2>
   <div id="items"></div>
-  <p id="empty" class="muted" hidden>Nothing yet. Send your first idea above.</p>
+  <p id="empty" class="empty" hidden>Nothing yet. Send your first idea above.</p>
 </main>
 <script src="app.js"></script>
 <script>
@@ -56,7 +58,7 @@ function render(items) {
   for (const it of items) {
     const [label, kind] = STATUS[it.status] || [it.status, 'waiting'];
     const card = el('div', null, 'card');
-    add(card, add(el('div', null, 'meta'), chip(label, kind), el('span', fmtTime(it.createdAt), 'muted')));
+    add(card, add(el('div', null, 'meta'), chip(label, kind), el('span', fmtTime(it.createdAt), 'when')));
     // A blocked prompt is not shown again: it may hold a phone number or worse (repo rule: never echo the blocked text).
     if (it.status === 'blocked') add(card, el('div', 'You wrote', 'label'), el('div', 'Not shown here, because it was blocked.', 'muted'));
     else add(card, el('div', 'You wrote', 'label'), el('div', it.promptText, 'prompt'));

@@ -10,10 +10,13 @@
 <body>
 <header class="bar"><h1>Classroom Gate</h1></header>
 <main>
-  <p class="note">Demo login: pick a user. Real login is out of scope.</p>
+  <div class="intro">
+    <h2>Who is using the app?</h2>
+    <p class="muted">Demo login: pick a person. Real login is not part of this prototype.</p>
+  </div>
   <div id="error" class="error" hidden></div>
-  <h2>Teachers</h2>
-  <div id="teachers" class="users"></div>
+  <h2>Teacher</h2>
+  <div id="teachers" class="users teachers"></div>
   <h2>Students</h2>
   <div id="students" class="users"></div>
 </main>
@@ -35,8 +38,10 @@ async function load() {
   try {
     const users = await api('/api/users');
     for (const u of users) {
-      const b = el('button', u.label);
-      add(b, el('small', u.username));
+      const b = el('button');
+      b.type = 'button';
+      const name = u.label.replace(/^(Ms|Mr|Mrs) /, '');
+      add(b, el('span', name.charAt(0).toUpperCase(), 'avatar'), add(el('span', u.label), el('small', u.username)));
       b.addEventListener('click', () => login(u));
       document.getElementById(u.role === 'TEACHER' ? 'teachers' : 'students').appendChild(b);
     }

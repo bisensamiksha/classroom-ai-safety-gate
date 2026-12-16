@@ -515,3 +515,18 @@ What comes next, and why it waits. Each line names the decision behind it.
 - Chose: no more word rules or patterns in this build. The final review's open rows (11 to 15 in the second review table, including the regression where "shoot the boys in my class" is no longer flagged) stay open until Samiksha has tested the app by hand.
 - Why: Samiksha's words: "stop adding more keywords and pattern matches because that will never be enough, just show me whatever we have build so far first, let me test it manually". Each review round found new rewordings the patterns miss or over-match; meaning needs a model (OpenAI now, a self-hosted model later), with the teacher deciding the gray area.
 - Status: decided (Samiksha)
+
+## D37 - One teacher and five students in the demo
+
+- When: 14:54, take-home
+- Chose: the demo seed has one teacher (Ms Rivera) and one class (7B) with five students. Migration V7 moves two students into 7B and removes class 9A and its teacher. The tests add their own second teacher and class (test data only), so every "other teacher" access check still runs.
+- Why: Samiksha's words, after her hand test: "keep only one teacher profile and around 5 students profiles".
+- Ruling (Claude): V7 also unpauses the two moved students, because a pause from 9A belonged to the removed teacher.
+- Status: decided (Samiksha)
+
+## D38 - A clean, minimal look in imagi's colours
+
+- When: 14:54, take-home
+- Chose: imagi's colours (ink #0E1704, purple #4D00FF, lime #CEF542) and the system font that imagi's own CSS falls back to (imagi's Pangea font is licensed). On the teacher page "Needs you" comes first with a count; the safety level, student pauses and class switch-off fold into one "Class settings" panel; a "Why" line shows only on stopped or flagged items; AI replies in "All activity" fold behind "Show the AI reply". The demo database keeps five example items, sent through the real gate.
+- Why: Samiksha's words: "the UI looks cluttered. please make it look good, minimal(no need to make it heavy) but look clear and good. Do not spend too much time on this. Go through the imagi website for fonts and colours" and "it should be presentable right?"; on the example items: "remove all the unneccesory test data so far done, keep only few as a example ... I meant on the UI so that it should not look cluttered".
+- Status: decided (Samiksha)

@@ -14,46 +14,54 @@
 </header>
 <main>
   <div id="error" class="error" hidden></div>
-  <h2>AI controls</h2>
-  <div id="class-control">
-    <div id="class-status" class="note" role="status" hidden></div>
-    <div class="row">
-      <button id="class-off" class="bad" type="button">Switch off AI for the class</button>
-      <button id="class-on" class="good" type="button" hidden>Switch AI back on</button>
-    </div>
-    <div id="off-box" class="remark-box" hidden>
-      <label for="off-reason">Why are you switching off AI? (required, only for urgent cases)</label>
-      <textarea id="off-reason" maxlength="500"></textarea>
-      <div class="row">
-        <button id="off-confirm" class="bad" type="button">Switch off AI</button>
-        <button id="off-cancel" type="button">Cancel</button>
+  <div id="class-status" class="note" role="status" hidden></div>
+  <details class="settings" id="settings">
+    <summary><span>Class settings <span class="muted" id="settings-sum"></span></span></summary>
+    <div class="settings-body">
+      <fieldset id="safety-level" class="level-box">
+        <legend>Safety level</legend>
+        <label class="level-choice" for="level-standard">
+          <input type="radio" name="safety-level" id="level-standard" value="STANDARD">
+          <span><strong>Standard</strong>
+            <span class="muted">Games can have fighting, shooting and monsters. Threats to real people, and weapons at school, always come to you first.</span></span>
+        </label>
+        <label class="level-choice" for="level-stricter">
+          <input type="radio" name="safety-level" id="level-stricter" value="STRICTER">
+          <span><strong>Stricter</strong>
+            <span class="muted">Any fighting, shooting or weapons, in games too, wait for you to allow them. Threats to real people still come to you first, marked urgent.</span></span>
+        </label>
+      </fieldset>
+      <div>
+        <h3>Students</h3>
+        <div id="students" class="student-list"></div>
+      </div>
+      <div id="class-control">
+        <h3>AI for the whole class</h3>
+        <div class="row">
+          <button id="class-off" class="bad" type="button">Switch off AI for the class</button>
+          <button id="class-on" class="good" type="button" hidden>Switch AI back on</button>
+        </div>
+        <div id="off-box" class="remark-box" hidden>
+          <label for="off-reason">Why are you switching off AI? (required, only for urgent cases)</label>
+          <textarea id="off-reason" maxlength="500"></textarea>
+          <div class="row">
+            <button id="off-confirm" class="bad solid" type="button">Switch off AI</button>
+            <button id="off-cancel" type="button">Cancel</button>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
-  <fieldset id="safety-level" class="level-box">
-    <legend>Safety level</legend>
-    <label class="level-choice" for="level-standard">
-      <input type="radio" name="safety-level" id="level-standard" value="STANDARD">
-      <span><strong>Standard</strong>
-        <span class="muted">Games can have fighting, shooting and monsters. Threats to real people, and weapons at school, always come to you first.</span></span>
-    </label>
-    <label class="level-choice" for="level-stricter">
-      <input type="radio" name="safety-level" id="level-stricter" value="STRICTER">
-      <span><strong>Stricter</strong>
-        <span class="muted">Any fighting, shooting or weapons, in games too, wait for you to allow them. Threats to real people still come to you first, marked urgent.</span></span>
-    </label>
-  </fieldset>
-  <div id="students"></div>
-  <h2>Needs you</h2>
+  </details>
+  <h2>Needs you <span id="needs-count" class="count" hidden></span></h2>
   <div id="needs"></div>
-  <p id="needs-empty" class="muted" hidden>Nothing needs you right now.</p>
+  <p id="needs-empty" class="empty" hidden>Nothing needs you right now.</p>
   <h2>All activity</h2>
   <div class="row">
-    <label for="filter">Show:</label>
+    <label for="filter">Show</label>
     <select id="filter"><option value="">All students</option></select>
   </div>
   <div id="all"></div>
-  <p id="all-empty" class="muted" hidden>No activity yet.</p>
+  <p id="all-empty" class="empty" hidden>No activity yet.</p>
 </main>
 <script src="app.js"></script>
 <script>
@@ -81,10 +89,9 @@ function explain(v) {
   const level = /^[A-Z_]+ \(rules\): stricter:/.test(v.reason || '') ? ' (Stricter)' : '';
   const by = LAYER[v.layer] && LAYER[v.layer] + level;
   const ruleIds = (v.reason || '').replace(/^[A-Z_]+ \([^)]*\): /, '');
-  return [
-    el('div', by ? what + ' · found by ' + by : what),
-    v.category && v.category !== 'NONE' && ruleIds ? el('div', 'Details: ' + ruleIds, 'muted') : null,
-  ];
+  const box = el('div', by ? 'Why: ' + what + ' · found by ' + by : 'Why: ' + what, 'why');
+  if (v.category && v.category !== 'NONE' && ruleIds) box.appendChild(el('small', 'Rule: ' + ruleIds));
+  return [box];
 }
 
 const errorBox = document.getElementById('error');
@@ -147,9 +154,10 @@ function card(it, withButtons) {
   if (it.urgent) meta.appendChild(chip('Urgent', 'urgent'));
   // A severe block is marked in words, not only by colour.
   add(meta, chip(label, kind), it.severe ? chip('Severe', 'severe') : null, el('strong', who(it)),
-    el('span', fmtTime(it.createdAt), 'muted'));
+    el('span', fmtTime(it.createdAt), 'when'));
   add(c, meta, el('div', it.promptText, 'prompt'));
-  add(c, el('div', 'Gate check', 'label'), ...explain(it.prompt));
+  // A clean prompt needs no explanation; anything the gate stopped or flagged shows why.
+  if (it.prompt && it.prompt.outcome !== 'ALLOW') add(c, ...explain(it.prompt));
   if (it.tags.length) {
     const tags = el('div', null, 'meta');
     for (const t of it.tags) tags.appendChild(chip(t, 'tag'));
@@ -158,8 +166,12 @@ function card(it, withButtons) {
   return c;
 }
 
-function detail(c, it) {
-  if (it.replyText) add(c, el('div', 'Reply', 'label'), el('pre', it.replyText));
+function detail(c, it, foldReply) {
+  if (it.replyText && foldReply) {
+    const fold = el('details', null, 'reply-fold');
+    add(fold, el('summary', 'Show the AI reply'), el('pre', it.replyText));
+    c.appendChild(fold);
+  } else if (it.replyText) add(c, el('div', 'AI reply', 'label'), el('pre', it.replyText));
   if (it.reply && it.status !== 'SENT' && it.reply.outcome !== 'ALLOW') {
     const marks = el('div', null, 'meta');
     if (it.reply.urgent) marks.appendChild(chip('Urgent reply', 'urgent'));
@@ -192,7 +204,7 @@ function needCard(it) {
 
 function allCard(it) {
   const c = card(it);
-  detail(c, it);
+  detail(c, it, true);
   return c;
 }
 
@@ -206,6 +218,9 @@ function draw() {
   const needsRoot = document.getElementById('needs');
   needsRoot.replaceChildren(...needs.map(needCard));
   document.getElementById('needs-empty').hidden = needs.length > 0;
+  const count = document.getElementById('needs-count');
+  count.textContent = needs.length;
+  count.hidden = needs.length === 0;
 
   const chosen = filter.value;
   const shown = items.filter(it => !chosen || it.studentId === chosen);
@@ -256,6 +271,9 @@ function drawControls(cls, list) {
   if (!cls.aiEnabled) document.getElementById('off-box').hidden = true;
   savedLevel = cls.safetyLevel || 'STANDARD';
   showLevel(savedLevel);
+  const paused = list.filter(s => s.aiPaused).length;
+  document.getElementById('settings-sum').textContent = '· ' + (savedLevel === 'STRICTER' ? 'Stricter' : 'Standard')
+    + (cls.aiEnabled ? '' : ' · AI off') + (paused ? ' · ' + paused + ' paused' : '');
   const root = document.getElementById('students');
   root.replaceChildren();
   for (const s of list) {
