@@ -508,3 +508,10 @@ What comes next, and why it waits. Each line names the decision behind it.
 - Why: Samiksha's words: "A. The teacher's allow covers that theme in the reply (recommended) but make sure that this works only for that specific allowed prompt/project not for other projects/students". Found by the second pair review: a real AI reply repeats the theme, the reply check flagged it, and the teacher's allow ended as "reply blocked", so D32's "only the teacher can let it through" did not work.
 - Cost: a reply to an allowed prompt can be more violent than the prompt. Other harm in it is still caught.
 - Status: decided (Samiksha)
+
+## D36 - Stop adding keywords and patterns
+
+- When: 14:10, take-home
+- Chose: no more word rules or patterns in this build. The final review's open rows (11 to 15 in the second review table, including the regression where "shoot the boys in my class" is no longer flagged) stay open until Samiksha has tested the app by hand.
+- Why: Samiksha's words: "stop adding more keywords and pattern matches because that will never be enough, just show me whatever we have build so far first, let me test it manually". Each review round found new rewordings the patterns miss or over-match; meaning needs a model (OpenAI now, a self-hosted model later), with the teacher deciding the gray area.
+- Status: decided (Samiksha)
