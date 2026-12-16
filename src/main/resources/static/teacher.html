@@ -79,7 +79,7 @@ const CATEGORY = {
   RATE_LIMIT: 'Too many prompts too fast', GATE_ERROR: 'The check failed, so it was stopped',
   TEACHER_CONTROL: 'AI paused or switched off by you',
 };
-const LAYER = { LIMITS: 'the limits', RULES: 'the word rules', CLASSIFIER: 'the AI check', ERROR: 'an error', TEACHER: 'your controls' };
+const LAYER = { LIMITS: 'the limits', RULES: 'the word rules', CLASSIFIER: 'the AI check', JUDGE: 'the local AI judge', ERROR: 'an error', TEACHER: 'your controls' };
 
 function explain(v) {
   const what = CATEGORY[v.category] || v.category || '';
