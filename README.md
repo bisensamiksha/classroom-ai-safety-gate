@@ -22,7 +22,7 @@ Then open http://localhost:8080. The first build takes about 2 minutes. Stopping
 ./gradlew bootRun
 ```
 
-**With OpenAI moderation** (the default when you have a key): copy `.env.example` to `.env` and set `OPENAI_API_KEY`. The gate then uses OpenAI; without a key it uses the stub and says so at start-up. `CLASSIFIER=stub` or `CLASSIFIER=openai` chooses one yourself. If OpenAI cannot be reached (down, a wrong key, or slower than 1 second), prompts that pass the rules are blocked: the gate fails closed.
+**With OpenAI moderation** (the default when you have a key): copy `.env.example` to `.env` and set `OPENAI_API_KEY`. The gate then uses OpenAI; without a key it uses the stub and says so at start-up. `CLASSIFIER=stub` or `CLASSIFIER=openai` chooses one yourself. If OpenAI cannot be reached (down, a wrong key, or slower than 3 seconds), prompts that pass the rules are blocked: the gate fails closed. At start the app sends OpenAI one fixed word to set up the connection; a failure there only shows in the log.
 
 ## Try it
 

@@ -423,3 +423,12 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Why: Samiksha's words: "lets keep it in .env and CI as well. That way I can have it run in local". Her worry was having to share the key by email; neither place shares it.
 - Cost: one more place to rotate the key. In production the key would come from a secrets manager.
 - Status: decided (Samiksha)
+
+## D30 - Longer time limits with OpenAI, and a warm-up call at start
+
+- When: 10:14, take-home
+- Chose: with OpenAI on, the classifier gets 3 s and the whole gate 4 s (the stub keeps 1 s and 2 s). At start the app sends OpenAI one fixed word ("hello"), never student text, so the first student does not wait for the connection set-up. A failed warm-up only logs. Slower answers still block (fail closed, D3).
+- Options: A) longer limits plus warm-up (Claude's recommendation); B) keep 1 s.
+- Why: Samiksha chose A. Found in the first real run: 2 of 4 prompts, one of them "make a quiz app about the planets", were blocked only because OpenAI took over 1 s. Real calls take about 0.2 to 1.1 s. A false block teaches students the tool is broken.
+- Cost: the worst case is a 4 s wait before a block. Checked after the change: 5 real prompts, all with the right outcome, calls 0.2 to 1.1 s.
+- Status: decided (Samiksha)

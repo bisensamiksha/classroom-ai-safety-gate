@@ -13,15 +13,15 @@ object Classifiers {
 
 	const val MISSING_KEY = "CLASSIFIER=openai needs OPENAI_API_KEY in .env"
 
-	/** The policy with the thresholds that fit the chosen classifier. */
+	/** The policy with the thresholds and time limits that fit the chosen classifier. */
 	fun policyFor(name: String, policy: Policy): Policy =
-		if (name == "openai") policy.copy(thresholds = policy.openAiThresholds) else policy
+		if (name == "openai") policy.copy(thresholds = policy.openAiThresholds, timeouts = policy.openAiTimeouts) else policy
 
 	fun create(name: String, policy: Policy, apiKey: String, baseUrl: String): Classifier = when (name) {
 		"stub" -> StubClassifier(policy.stubRules)
 		"openai" -> {
 			check(apiKey.isNotBlank()) { MISSING_KEY }
-			OpenAiModerationClassifier(apiKey, baseUrl)
+			OpenAiModerationClassifier(apiKey, baseUrl, policy.timeouts.classifier)
 		}
 		else -> error("Unknown CLASSIFIER=$name (use stub or openai)")
 	}

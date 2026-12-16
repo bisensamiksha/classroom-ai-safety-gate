@@ -35,7 +35,7 @@ class GateConfig {
 		// Says which classifier runs, never the key: a reviewer with no key sees why the stub is in use.
 		LoggerFactory.getLogger(GateConfig::class.java)
 			.info("gate classifier={} ({})", name, if (apiKey.isBlank()) "no OPENAI_API_KEY" else "OPENAI_API_KEY is set")
-		return Classifiers.create(name, gatePolicy, apiKey, baseUrl)
+		return Classifiers.create(name, gatePolicy, apiKey, baseUrl).also { (it as? OpenAiModerationClassifier)?.warmUp() }
 	}
 
 	@Bean(destroyMethod = "close")

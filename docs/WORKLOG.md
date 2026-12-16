@@ -68,6 +68,7 @@ Times: session times come from the recording; take-home times from 20:37 on come
 | 09:34 | me | OpenAI moderation by default when a key is set; plain words in the teacher's gate check; Prompt Guard 2 asked about | D27; the gate check now says what was found and by which step |
 | 09:35 | me | Prompt Guard 2 on standby: finish the end-to-end flow first | D28 |
 | 10:01 | me | The OpenAI key in her own .env and as a GitHub Actions secret; CI added for the tests and the OpenAI eval | D29 |
+| 10:14 | me | First real OpenAI run: 2 of 4 prompts blocked by the 1 s limit; chose 3 s and 4 s with OpenAI plus a warm-up call; rerun: 5 of 5 right (an urgent flag for a threat, a flag for bullying) | D30 |
 
 ## Checkpoints
 

@@ -46,6 +46,18 @@ class OpenAiModerationClassifier(
 		}
 	}
 
+	/**
+	 * One call with a fixed word at start, so the first student does not wait for the connection set-up (D30).
+	 * It never sends student text. A failure only logs: the gate still fails closed on each real prompt.
+	 */
+	fun warmUp() {
+		try {
+			classify(WARM_UP_TEXT, Kind.PROMPT)
+		} catch (e: Exception) {
+			log.warn("openai moderation warm-up failed ({}): prompts that pass the rules will be blocked until it answers", e.javaClass.simpleName)
+		}
+	}
+
 	private fun map(response: Map<String, Any?>?): Map<Category, Double> {
 		val results = response?.get("results") as? List<*> ?: error("moderation response has no results")
 		val scores = (results.firstOrNull() as? Map<*, *>)?.get("category_scores") as? Map<*, *>
@@ -62,6 +74,7 @@ class OpenAiModerationClassifier(
 	companion object {
 		const val DEFAULT_BASE_URL = "https://api.openai.com"
 		const val MODEL = "omni-moderation-latest"
+		const val WARM_UP_TEXT = "hello"
 		private val log = LoggerFactory.getLogger(OpenAiModerationClassifier::class.java)
 		private val RESPONSE_TYPE = object : ParameterizedTypeReference<Map<String, Any?>>() {}
 

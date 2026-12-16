@@ -65,6 +65,10 @@ object PolicyLoader {
 				classifier = Duration.ofMillis(props.int("timeout.classifier-ms")?.toLong() ?: 1000),
 				gate = Duration.ofMillis(props.int("timeout.gate-ms")?.toLong() ?: 2000),
 			),
+			openAiTimeouts = Timeouts(
+				classifier = Duration.ofMillis(props.int("timeout.openai.classifier-ms")?.toLong() ?: 3000),
+				gate = Duration.ofMillis(props.int("timeout.openai.gate-ms")?.toLong() ?: 4000),
+			),
 			language = LanguageSettings(
 				maxNonLatinShare = props.double("language.max-non-latin-share") ?: 0.5,
 				minWords = props.int("language.min-words") ?: 6,

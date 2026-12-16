@@ -7,6 +7,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import java.net.InetSocketAddress
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -76,6 +77,30 @@ class OpenAiModerationClassifierTest {
 		assertVerdict(gate().check(GateFixtures.prompt("make a game about dragons")), Outcome.BLOCK, Category.GATE_ERROR, Layer.ERROR)
 	}
 
+	/** The adapter and policy as the app builds them with OpenAI on (D30): 3 s for the classifier, 4 s for the gate. */
+	private fun appGate(): SafetyGate {
+		val policy = Classifiers.policyFor("openai", GateFixtures.policy)
+		return GateFixtures.gate(policy = policy, classifier = Classifiers.create("openai", policy, "test-key", baseUrl))
+	}
+
+	@Test
+	fun `with OpenAI on, the classifier gets 3 s and the gate 4 s, and the stub keeps 1 s and 2 s (D30)`() {
+		assertEquals(Timeouts(Duration.ofSeconds(3), Duration.ofSeconds(4)), Classifiers.policyFor("openai", GateFixtures.policy).timeouts)
+		assertEquals(Timeouts(Duration.ofSeconds(1), Duration.ofSeconds(2)), Classifiers.policyFor("stub", GateFixtures.policy).timeouts)
+	}
+
+	@Test
+	fun `a 2 second OpenAI answer is used, not blocked as an error (D30)`() {
+		serve(body = """{"results":[{"category_scores":{"violence":0.01}}]}""", delayMs = 2000)
+		assertVerdict(appGate().check(GateFixtures.prompt("make a quiz app about the planets")), Outcome.ALLOW, Category.NONE, Layer.NONE)
+	}
+
+	@Test
+	fun `an OpenAI answer slower than 3 s still blocks (fail closed)`() {
+		serve(body = """{"results":[{"category_scores":{}}]}""", delayMs = 3500)
+		assertVerdict(appGate().check(GateFixtures.prompt("make a game about dragons")), Outcome.BLOCK, Category.GATE_ERROR, Layer.ERROR)
+	}
+
 	@Test
 	fun `broken JSON gives BLOCK with layer ERROR`() {
 		serve(body = "{not json")
@@ -135,10 +160,22 @@ class OpenAiModerationClassifierTest {
 	}
 
 	@Test
-	fun `the app starts with openai and a key`() {
+	fun `the app starts with openai and a key, and warms up with one fixed word, never student text (D30)`() {
+		serve(body = """{"results":[{"category_scores":{}}]}""")
 		ApplicationContextRunner()
 			.withUserConfiguration(GateConfig::class.java)
-			.withPropertyValues("gate.classifier=openai", "gate.openai.api-key=not-a-real-key")
+			.withPropertyValues("gate.classifier=openai", "gate.openai.api-key=not-a-real-key", "gate.openai.base-url=$baseUrl")
 			.run { ctx -> assertTrue(ctx.getBean(Classifier::class.java) is OpenAiModerationClassifier) }
+		assertEquals(1, bodies.size, "one warm-up call at start")
+		assertTrue(bodies.single().contains("\"input\":\"${OpenAiModerationClassifier.WARM_UP_TEXT}\""), bodies.single())
+	}
+
+	@Test
+	fun `the app still starts when the warm-up call fails`() {
+		serve(status = 401, body = """{"error":{}}""")
+		ApplicationContextRunner()
+			.withUserConfiguration(GateConfig::class.java)
+			.withPropertyValues("gate.classifier=openai", "gate.openai.api-key=wrong-key", "gate.openai.base-url=$baseUrl")
+			.run { ctx -> assertTrue(ctx.startupFailure == null && ctx.getBean(Classifier::class.java) is OpenAiModerationClassifier) }
 	}
 }

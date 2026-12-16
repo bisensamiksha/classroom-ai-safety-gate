@@ -97,6 +97,8 @@ data class Policy(
 	val scrubRules: List<ScrubRule>,
 	/** Thresholds used instead of [thresholds] when the OpenAI adapter is the classifier (see [Classifiers]). */
 	val openAiThresholds: Map<Category, Thresholds> = emptyMap(),
+	/** Time limits used instead of [timeouts] when the OpenAI adapter is the classifier (D30). */
+	val openAiTimeouts: Timeouts = timeouts,
 ) {
 	fun outcomeFor(category: Category): OutcomeSpec =
 		ruleOutcomes[category] ?: OutcomeSpec(Outcome.BLOCK, Severity.LIGHT, false)
