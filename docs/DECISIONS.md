@@ -530,3 +530,11 @@ What comes next, and why it waits. Each line names the decision behind it.
 - Chose: imagi's colours (ink #0E1704, purple #4D00FF, lime #CEF542) and the system font that imagi's own CSS falls back to (imagi's Pangea font is licensed). On the teacher page "Needs you" comes first with a count; the safety level, student pauses and class switch-off fold into one "Class settings" panel; a "Why" line shows only on stopped or flagged items; AI replies in "All activity" fold behind "Show the AI reply". The demo database keeps five example items, sent through the real gate.
 - Why: Samiksha's words: "the UI looks cluttered. please make it look good, minimal(no need to make it heavy) but look clear and good. Do not spend too much time on this. Go through the imagi website for fonts and colours" and "it should be presentable right?"; on the example items: "remove all the unneccesory test data so far done, keep only few as a example ... I meant on the UI so that it should not look cluttered".
 - Status: decided (Samiksha)
+
+## D39 - Students appear under pseudonyms
+
+- When: 15:00, take-home
+- Chose: the five demo students are Pixelfox, Starowl, Bluecomet, Novabee and Ziptiger (migration V8), in the app, the README, the labelled prompts and the tests. Tests that need a name from outside the class use an ordinary name (Jordan, Casey).
+- Why: Samiksha's words: "Also don't use student's name, just write some psuedonames". This also matches imagi's rule that a student is a pseudonymous username.
+- Ruling (Claude): one capital letter only (Pixelfox, not PixelFox). The word rules find a name as a capital letter and lowercase letters, and D36 stops rule changes; a camel-case name made one scenario test fall from the rules layer to the classifier.
+- Status: decided (Samiksha)

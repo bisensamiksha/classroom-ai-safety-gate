@@ -42,7 +42,7 @@ class EvalTest {
 	/** The student id is fixed, so the clock moves on after each case: the rate limit is not what is measured here. */
 	private lateinit var clock: MutableClock
 	private val studentId = GateFixtures.student
-	private val knownNames = setOf("Sam", "Ava", "Leo", "Ms Rivera", "7B App Builders", "Northfield School")
+	private val knownNames = setOf("Pixelfox", "Starowl", "Bluecomet", "Ms Rivera", "7B App Builders", "Northfield School")
 
 	@Test
 	fun `labelled cases run through the gate`() {

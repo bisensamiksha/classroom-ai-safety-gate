@@ -49,7 +49,7 @@ class DemoSeedMigrationTest {
 		assertEquals(listOf("teacher-rivera"), db.queryForList("select username from teacher", String::class.java))
 		assertEquals(listOf("7B App Builders"), db.queryForList("select name from school_class", String::class.java))
 		assertEquals(
-			listOf("student-1a6c:Noor", "student-2c9e:Ava", "student-5b1d:Leo", "student-7f3a:Sam", "student-8d4e:Mia"),
+			listOf("student-1a6c:Ziptiger", "student-2c9e:Starowl", "student-5b1d:Bluecomet", "student-7f3a:Pixelfox", "student-8d4e:Novabee"),
 			db.queryForList("select username || ':' || nickname from student order by username", String::class.java),
 		)
 		assertEquals(5, db.queryForObject("select count(*) from student where class_id = ?::uuid", Int::class.java, class7b))
@@ -93,7 +93,7 @@ class DemoSeedMigrationTest {
 		assertEquals(listOf(samItem), db.queryForList("select id::text from prompt_item", String::class.java))
 		assertEquals(listOf(rivera), db.queryForList("select teacher_id::text from item_remark", String::class.java))
 		assertEquals(listOf(rivera), db.queryForList("select teacher_id::text from teacher_action", String::class.java))
-		// The pause was Mr Okafor's: Mia starts in 7B with AI on, like the other four.
+		// The pause was Mr Okafor's: Novabee starts in 7B with AI on, like the other four.
 		assertEquals(0, db.queryForObject("select count(*) from student where ai_paused", Int::class.java))
 	}
 }

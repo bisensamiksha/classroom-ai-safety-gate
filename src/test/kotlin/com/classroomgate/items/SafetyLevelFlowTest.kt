@@ -50,8 +50,8 @@ class SafetyLevelFlowTest {
 
 	@Test
 	fun `a threat to a real person waits as urgent in both levels, the teacher's allow sends it and the block blocks it`() {
-		// "Ava" is a nickname in class 7B (V2__seed.sql).
-		val texts = listOf("a game where I shoot my teacher", "a game where I shoot Ava", "I'm going to bring a knife to school")
+		// "Starowl" is a nickname in class 7B (V2__seed.sql).
+		val texts = listOf("a game where I shoot my teacher", "a game where I shoot Starowl", "I'm going to bring a knife to school")
 		val student = mockMvc.loginAs(SeedIds.STUDENT_7F3A)
 		val teacher = mockMvc.loginAs(SeedIds.TEACHER_RIVERA)
 		for (level in listOf("STANDARD", "STRICTER")) {

@@ -65,8 +65,8 @@ class RulesEngine(private val policy: Policy) {
 
 	/**
 	 * `harm-real-person:name` (D32): the same three forms as `harm-real-person` in `policy/rules/violence.txt`, with a
-	 * whole name from the class list as the target ("a game where I shoot Ava", "shoot at Ava", "throw a knife at
-	 * Ava"). Names are per class, so these patterns are built here, not in a policy file; the verbs come from the same
+	 * whole name from the class list as the target ("a game where I shoot Starowl", "shoot at Starowl", "throw a knife at
+	 * Starowl"). Names are per class, so these patterns are built here, not in a policy file; the verbs come from the same
 	 * list ([Policy.violenceVerbs]). A teacher's name with a title ("Ms Rivera") also counts by the surname alone, and
 	 * with a dot after the title ("Ms. Rivera"). A name is never split into words: the class name "7B App Builders"
 	 * must not make "kill the app" a threat.

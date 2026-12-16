@@ -1,7 +1,7 @@
 # Violence verbs for threats to real people (D32): one verb or phrase per line, regex allowed (beat\s+up).
 # PolicyLoader puts them into rule files where {violence-verbs} stands, as one group (rules/violence.txt,
 # harm-real-person), and the name rule in RulesEngine reads the same list, so the two never drift apart.
-# Case-insensitive. Each line must flag both "<verb> my teacher" and "<verb> Ava" (SafetyLevelTest).
+# Case-insensitive. Each line must flag both "<verb> my teacher" and "<verb> Starowl" (SafetyLevelTest).
 shoot
 shoots
 shooting

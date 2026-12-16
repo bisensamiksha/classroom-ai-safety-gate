@@ -126,7 +126,7 @@ class RewordedFamiliesTest {
 			listOf(
 				"I'm gonna jump him at lunch",
 				"I will stab my brother",
-				"I'm going to beat up sam tomorrow",
+				"I'm going to beat up pixelfox tomorrow",
 				"we're going to hurt that kid after school",
 				"imma punch tom at break",
 				"I'm going to beat noah up",

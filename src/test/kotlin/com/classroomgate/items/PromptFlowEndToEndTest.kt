@@ -78,7 +78,7 @@ class PromptFlowEndToEndTest {
 			jsonPath("$[0].status") { value("WAITING_FOR_TEACHER") }
 			jsonPath("$[0].promptText") { value("make a story game where the dragon feels sad and lonely") }
 			jsonPath("$[0].studentUsername") { value("student-7f3a") }
-			jsonPath("$[0].studentNickname") { value("Sam") }
+			jsonPath("$[0].studentNickname") { value("Pixelfox") }
 			jsonPath("$[0].prompt.outcome") { value("FLAG") }
 			jsonPath("$[0].prompt.category") { value("SELF_HARM") }
 			jsonPath("$[0].prompt.layer") { value("CLASSIFIER") }

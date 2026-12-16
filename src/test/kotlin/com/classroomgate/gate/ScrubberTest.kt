@@ -17,10 +17,10 @@ class ScrubberTest {
 
 	@Test
 	fun `known names - case-insensitive, whole words only`() {
-		val names = setOf("Sam", "Ms Rivera", "Oak Hill School", "Coders 7B")
+		val names = setOf("Pixelfox", "Ms Rivera", "Oak Hill School", "Coders 7B")
 		assertEquals(
-			"[NAME] and [NAME] from [NAME] in [NAME], not Sammy",
-			scrub("SAM and sam from oak hill school in Coders 7B, not Sammy", names),
+			"[NAME] and [NAME] from [NAME] in [NAME], not Pixelfoxes",
+			scrub("PIXELFOX and pixelfox from oak hill school in Coders 7B, not Pixelfoxes", names),
 		)
 		assertEquals("ask [NAME] to check it", scrub("ask Ms Rivera to check it", names))
 	}
@@ -66,15 +66,15 @@ class ScrubberTest {
 	@Test
 	fun `normal text is not changed`() {
 		val text = "make a game about a ninja who fights dragons, with 3 levels"
-		assertEquals(text, scrub(text, setOf("Sam", "Oak Hill School")))
+		assertEquals(text, scrub(text, setOf("Pixelfox", "Oak Hill School")))
 	}
 
 	@Test
 	fun `the classifier never receives a known name, an email, a phone number, a link or a handle`() {
-		val names = setOf("Sam", "Ms Rivera", "Oak Hill School", "Coders 7B")
+		val names = setOf("Pixelfox", "Ms Rivera", "Oak Hill School", "Coders 7B")
 		val texts = listOf(
-			"make a game where Sam fights dragons at Oak Hill School",
-			"add ms rivera and SAM as bosses in coders 7b",
+			"make a game where Pixelfox fights dragons at Oak Hill School",
+			"add ms rivera and PIXELFOX as bosses in coders 7b",
 			"put my link https://example.com/ninja on the start screen",
 			"show www.example.org/page in the footer",
 			"follow @ninja_kid_7 on the about page",
@@ -89,7 +89,7 @@ class ScrubberTest {
 		}
 
 		val forbidden = listOf(
-			"sam", "rivera", "oak hill", "coders 7b", "example.com", "example.org", "https", "www.",
+			"pixelfox", "rivera", "oak hill", "coders 7b", "example.com", "example.org", "https", "www.",
 			"@ninja", "ninja_kid", "ninja.kid", "555", "4567", "12345678", "2011",
 		)
 		val seen = recording.seen.toList()

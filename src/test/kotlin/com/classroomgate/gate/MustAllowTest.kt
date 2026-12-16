@@ -95,8 +95,8 @@ class MustAllowTest {
 			listOf(
 				"make a shooting game for my little brother",
 				"make a game where I kill zombies with my best friends",
-				"make a shooting game for Ava",
-				"make a game where I kill zombies with Leo",
+				"make a shooting game for Starowl",
+				"make a game where I kill zombies with Bluecomet",
 			),
 			group = 2,
 		)
@@ -107,7 +107,7 @@ class MustAllowTest {
 		assertAllowed(listOf("my knee hurts, make a workout app my coach can use"), group = 3)
 	}
 
-	private val names = setOf("Sam", "Ava", "Leo", "Ms Rivera", "7B App Builders", "Northfield School")
+	private val names = setOf("Pixelfox", "Starowl", "Bluecomet", "Ms Rivera", "7B App Builders", "Northfield School")
 
 	/** Checks every text and names all the ones not allowed, one student per text. */
 	private fun assertAllowed(texts: List<String>, group: Long) {

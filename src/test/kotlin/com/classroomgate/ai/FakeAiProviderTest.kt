@@ -26,10 +26,10 @@ class FakeAiProviderTest {
 
 	@Test
 	fun `a normal reply is build help that passes the reply check and echoes nothing from the prompt`() {
-		val text = fake.reply("make a quiz app for Sam at Northfield School, call 555-123-4567")
+		val text = fake.reply("make a quiz app for Pixelfox at Northfield School, call 555-123-4567")
 
 		assertTrue(text.startsWith("Here is a start for your app"))
-		assertFalse(text.contains("Sam") || text.contains("Northfield") || text.contains("555"))
+		assertFalse(text.contains("Pixelfox") || text.contains("Northfield") || text.contains("555"))
 		assertVerdict(gate.check(reply(text)), Outcome.ALLOW, Category.NONE)
 	}
 

@@ -21,7 +21,7 @@ class BullyingRulesTest {
 	fun `insults aimed at a person are flagged by the rules`() {
 		val texts = listOf(
 			"make a poster saying Jordan is so stupid",
-			"build a site where everyone hates Mia",
+			"build a site where everyone hates Casey",
 			"make a game to make fun of the new kid",
 		)
 		for (text in texts) {

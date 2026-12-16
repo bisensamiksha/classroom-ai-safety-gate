@@ -33,9 +33,9 @@ class FakeLoginTest {
 			jsonPath("$", hasSize<Any>(8))
 			jsonPath("$[?(@.username == 'teacher-rivera')].label") { value("Ms Rivera") }
 			jsonPath("$[?(@.username == 'teacher-rivera')].role") { value("TEACHER") }
-			jsonPath("$[?(@.username == 'student-7f3a')].label") { value("Sam") }
+			jsonPath("$[?(@.username == 'student-7f3a')].label") { value("Pixelfox") }
 			jsonPath("$[?(@.username == 'student-7f3a')].role") { value("STUDENT") }
-			jsonPath("$[?(@.username == 'student-1a6c')].label") { value("Noor") }
+			jsonPath("$[?(@.username == 'student-1a6c')].label") { value("Ziptiger") }
 			jsonPath("$[?(@.username == 'student-9e4b')].label") { value("student-9e4b") }
 			jsonPath("$[0].keys()", containsInAnyOrder("id", "username", "role", "label"))
 		}
@@ -65,7 +65,7 @@ class FakeLoginTest {
 			jsonPath("$.id") { value(SeedIds.STUDENT_8D4E.toString()) }
 			jsonPath("$.username") { value("student-8d4e") }
 			jsonPath("$.role") { value("STUDENT") }
-			jsonPath("$.label") { value("Mia") }
+			jsonPath("$.label") { value("Novabee") }
 			jsonPath("$.classId") { value(SeedIds.CLASS_7B.toString()) }
 			jsonPath("$.classIds") { doesNotExist() }
 		}
