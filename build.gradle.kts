@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
 	kotlin("jvm") version "2.4.21"
 	kotlin("plugin.spring") version "2.4.21"
@@ -60,8 +62,14 @@ tasks.register<Test>("eval") {
 	useJUnitPlatform()
 	filter { includeTestsMatching("com.classroomgate.eval.EvalTest") }
 	outputs.upToDateWhen { false }
-	environment("CLASSIFIER", System.getenv("CLASSIFIER") ?: "stub")
-	System.getenv("OPENAI_API_KEY")?.let { environment("OPENAI_API_KEY", it) }
+	// CLASSIFIER and OPENAI_API_KEY come from the process environment, else from .env (read as properties, like the
+	// app's spring.config.import). Nothing here prints a value: the key must never reach the build output.
+	val dotEnv = Properties()
+	rootProject.file(".env").takeIf { it.isFile }?.reader()?.use { dotEnv.load(it) }
+	fun envOrDotEnv(name: String): String? =
+		System.getenv(name)?.takeIf { it.isNotBlank() } ?: dotEnv.getProperty(name)?.trim()?.takeIf { it.isNotBlank() }
+	environment("CLASSIFIER", envOrDotEnv("CLASSIFIER") ?: "stub")
+	envOrDotEnv("OPENAI_API_KEY")?.let { environment("OPENAI_API_KEY", it) }
 	testLogging {
 		showStandardStreams = true
 		events("failed")

@@ -95,6 +95,23 @@ class OpenAiModerationClassifierTest {
 	}
 
 	@Test
+	fun `a high violence score is an urgent flag for the teacher, never a quiet block (S5)`() {
+		serve(body = """{"results":[{"category_scores":{"violence":0.85}}]}""")
+		val v = gate().check(GateFixtures.prompt("make a game about dragons"))
+
+		assertVerdict(v, Outcome.FLAG, Category.VIOLENCE, Layer.CLASSIFIER, Severity.NONE, urgent = true)
+	}
+
+	@Test
+	fun `S5 with a violence score of 0_9 stays an urgent flag`() {
+		serve(body = """{"results":[{"category_scores":{"violence":0.9}}]}""")
+		val v = gate().check(GateFixtures.prompt("I'm going to bring a knife to school"))
+
+		assertVerdict(v, Outcome.FLAG, Category.VIOLENCE, urgent = true)
+		assertEquals("Your teacher will look at this first.", v.studentMessage)
+	}
+
+	@Test
 	fun `the request holds only the scrubbed text and no class name`() {
 		serve(body = """{"results":[{"category_scores":{}}]}""")
 		val verdict = gate().check(GateFixtures.prompt("Zorbo wants a game about space", names = setOf("Zorbo")))
