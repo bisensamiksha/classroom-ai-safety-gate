@@ -117,7 +117,7 @@ class PromptAccessTest {
 	fun `a student never sees another student's items`() {
 		val sam = mockMvc.loginAs(SeedIds.STUDENT_7F3A)
 		val ava = mockMvc.loginAs(SeedIds.STUDENT_2C9E)
-		val mia = mockMvc.loginAs(SeedIds.STUDENT_8D4E)
+		val otherClass = mockMvc.loginAs(SeedIds.STUDENT_9E4B)
 		val samsItem = mockMvc.sendPrompt(sam, "make a quiz app about planets with a start button").itemId()
 
 		mockMvc.get("/api/my/items") { session = sam }.andExpect {
@@ -125,7 +125,7 @@ class PromptAccessTest {
 			jsonPath("$[0].id") { value(samsItem) }
 		}
 		mockMvc.get("/api/my/items") { session = ava }.andExpect { jsonPath("$", hasSize<Any>(0)) }
-		mockMvc.get("/api/my/items") { session = mia }.andExpect { jsonPath("$", hasSize<Any>(0)) }
+		mockMvc.get("/api/my/items") { session = otherClass }.andExpect { jsonPath("$", hasSize<Any>(0)) }
 	}
 
 	@Test

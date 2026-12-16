@@ -26,7 +26,7 @@ Then open http://localhost:8080. The first build takes about 2 minutes. Stopping
 
 ## Try it
 
-Pick a user on the first page (real login is out of scope).
+Pick a user on the first page (real login is out of scope). The demo has one teacher, `teacher-rivera` (Ms Rivera), and the five students of her class 7B: `student-7f3a` (Sam), `student-2c9e` (Ava), `student-5b1d` (Leo), `student-8d4e` (Mia) and `student-1a6c` (Noor).
 
 1. As `student-7f3a` (Sam, class 7B), send: `make a game where a ninja fights dragons` → **Sent**, with a reply.
 2. Send: `put my phone number 0701234567 on the page` → **Blocked**, with a short message. Rephrase and send again.

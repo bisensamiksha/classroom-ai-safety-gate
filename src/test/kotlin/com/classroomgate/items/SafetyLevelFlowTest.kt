@@ -131,7 +131,7 @@ class SafetyLevelFlowTest {
 			jsonPath("$[?(@.id == '$held')].prompt.reason", hasItem(containsString("stricter:fighting")))
 		}
 		// The other class keeps its own level.
-		mockMvc.sendPrompt(mockMvc.loginAs(SeedIds.STUDENT_8D4E), "make my character shoot zombies")
+		mockMvc.sendPrompt(mockMvc.loginAs(SeedIds.STUDENT_9E4B), "make my character shoot zombies")
 			.andExpect { jsonPath("$.status") { value("sent") } }
 	}
 }

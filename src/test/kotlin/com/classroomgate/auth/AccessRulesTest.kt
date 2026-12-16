@@ -37,9 +37,9 @@ class AccessRulesTest {
 		mockMvc.get("/api/classes/${SeedIds.CLASS_7B}/students") { this.session = session }
 			.andExpect {
 				status { isOk() }
-				jsonPath("$", hasSize<Any>(3))
-				jsonPath("$[*].username", containsInAnyOrder("student-7f3a", "student-2c9e", "student-5b1d"))
-				jsonPath("$[*].nickname", containsInAnyOrder("Sam", "Ava", "Leo"))
+				jsonPath("$", hasSize<Any>(5))
+				jsonPath("$[*].username", containsInAnyOrder("student-7f3a", "student-2c9e", "student-5b1d", "student-8d4e", "student-1a6c"))
+				jsonPath("$[*].nickname", containsInAnyOrder("Sam", "Ava", "Leo", "Mia", "Noor"))
 			}
 	}
 

@@ -29,12 +29,14 @@ class FakeLoginTest {
 	fun `the login page lists the seed users with id, username, role and label only`() {
 		mockMvc.get("/api/users").andExpect {
 			status { isOk() }
-			jsonPath("$", hasSize<Any>(7))
+			// The demo's 6 users (DemoSeedMigrationTest) and the tests' other teacher and student (SeedIds).
+			jsonPath("$", hasSize<Any>(8))
 			jsonPath("$[?(@.username == 'teacher-rivera')].label") { value("Ms Rivera") }
 			jsonPath("$[?(@.username == 'teacher-rivera')].role") { value("TEACHER") }
 			jsonPath("$[?(@.username == 'student-7f3a')].label") { value("Sam") }
 			jsonPath("$[?(@.username == 'student-7f3a')].role") { value("STUDENT") }
-			jsonPath("$[?(@.username == 'student-1a6c')].label") { value("student-1a6c") }
+			jsonPath("$[?(@.username == 'student-1a6c')].label") { value("Noor") }
+			jsonPath("$[?(@.username == 'student-9e4b')].label") { value("student-9e4b") }
 			jsonPath("$[0].keys()", containsInAnyOrder("id", "username", "role", "label"))
 		}
 	}
@@ -64,7 +66,7 @@ class FakeLoginTest {
 			jsonPath("$.username") { value("student-8d4e") }
 			jsonPath("$.role") { value("STUDENT") }
 			jsonPath("$.label") { value("Mia") }
-			jsonPath("$.classId") { value(SeedIds.CLASS_9A.toString()) }
+			jsonPath("$.classId") { value(SeedIds.CLASS_7B.toString()) }
 			jsonPath("$.classIds") { doesNotExist() }
 		}
 	}

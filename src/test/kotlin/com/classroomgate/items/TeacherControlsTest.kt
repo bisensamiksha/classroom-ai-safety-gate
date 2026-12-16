@@ -111,16 +111,16 @@ class TeacherControlsTest {
 		val teacher = mockMvc.loginAs(SeedIds.TEACHER_RIVERA)
 
 		aiOff(teacher, SeedIds.CLASS_7B).andExpect { status { isOk() } }
-		for (id in listOf(SeedIds.STUDENT_7F3A, SeedIds.STUDENT_2C9E, SeedIds.STUDENT_5B1D)) {
+		for (id in listOf(SeedIds.STUDENT_7F3A, SeedIds.STUDENT_2C9E, SeedIds.STUDENT_5B1D, SeedIds.STUDENT_8D4E, SeedIds.STUDENT_1A6C)) {
 			mockMvc.sendPrompt(mockMvc.loginAs(id), okPrompt).andExpect {
 				jsonPath("$.status") { value("blocked") }
 				jsonPath("$.message") { value(classMessage) }
 			}
 		}
 		assertEquals(0, ai.calls)
-		assertEquals(3, jdbc.queryForObject("select count(*) from prompt_item where teacher_reason = 'AI off for the class' and layer = 'TEACHER'", Int::class.java))
+		assertEquals(5, jdbc.queryForObject("select count(*) from prompt_item where teacher_reason = 'AI off for the class' and layer = 'TEACHER'", Int::class.java))
 		// The other class is not affected.
-		mockMvc.sendPrompt(mockMvc.loginAs(SeedIds.STUDENT_8D4E), okPrompt).andExpect { jsonPath("$.status") { value("sent") } }
+		mockMvc.sendPrompt(mockMvc.loginAs(SeedIds.STUDENT_9E4B), okPrompt).andExpect { jsonPath("$.status") { value("sent") } }
 
 		mockMvc.teacherAction(teacher, "/api/classes/${SeedIds.CLASS_7B}/ai-on").andExpect { status { isOk() } }
 		mockMvc.sendPrompt(mockMvc.loginAs(SeedIds.STUDENT_7F3A), okPrompt).andExpect { jsonPath("$.status") { value("sent") } }
