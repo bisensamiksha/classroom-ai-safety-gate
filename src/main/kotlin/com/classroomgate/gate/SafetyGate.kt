@@ -2,6 +2,7 @@ package com.classroomgate.gate
 
 import com.classroomgate.boundedDaemonPool
 import org.slf4j.LoggerFactory
+import java.time.Duration
 import java.util.Locale
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
@@ -12,7 +13,7 @@ import java.util.concurrent.TimeoutException
 
 /**
  * The one safety gate (D18) for prompts and replies. Steps: limits, clean the text, rules, scrub, classifier,
- * verdict. The text is cleaned after the limits check, so a huge text stops at the length limit before any
+ * judge (prompts only, when one is set: local-judge-D1), verdict. The text is cleaned after the limits check, so a huge text stops at the length limit before any
  * regex runs over it; the verdict is the same either way. The class's [SafetyLevel] (D31) adds fighting words to a
  * Stricter prompt and a game exception for violence scores in Standard.
  *
@@ -25,6 +26,8 @@ class SafetyGate(
 	private val limits: Limits,
 	private val classifier: Classifier,
 	private val timeouts: Timeouts = policy.timeouts,
+	private val judge: PolicyJudge? = null,
+	private val judgeTimeout: Duration = Duration.ofSeconds(8),
 ) : AutoCloseable {
 
 	private val log = LoggerFactory.getLogger(javaClass)
@@ -35,6 +38,7 @@ class SafetyGate(
 	private val jailbreaksPerSession = ConcurrentHashMap<String, Int>()
 	private val gatePool = boundedDaemonPool("safety-gate")
 	private val classifierPool = boundedDaemonPool("safety-gate-classifier")
+	private val judgePool = boundedDaemonPool("safety-gate-judge")
 
 	fun check(input: GateInput): Verdict {
 		var future: Future<Verdict>? = null
@@ -51,6 +55,7 @@ class SafetyGate(
 	override fun close() {
 		gatePool.shutdownNow()
 		classifierPool.shutdownNow()
+		judgePool.shutdownNow()
 	}
 
 	private fun runSteps(input: GateInput): Verdict {
@@ -60,13 +65,65 @@ class SafetyGate(
 		val ruleResult = rules.check(input.text, cleaned, input.kind, input.knownNames, input.safetyLevel)
 		val findings = ruleResult.hits.map { ruleFinding(it, input) }.toMutableList()
 		ruleResult.stricterHit?.let { findings += finding(it, Layer.RULES, policy.stricterOutcome) }
-		if (findings.any { it.outcome == Outcome.BLOCK }) return verdict(withoutAllowed(findings, input), ruleResult.tags)
+		if (findings.any { it.outcome == Outcome.BLOCK }) {
+			// A prompt blocked only for its language still goes to the judge, so distress in another language reaches the
+			// teacher as urgent (local-judge-D6). The student still gets "please write in English".
+			if (judge != null && input.kind == Kind.PROMPT && findings.all { it.outcome != Outcome.BLOCK || it.category == Category.OTHER_LANGUAGE }) {
+				judgeFinding(runJudge(judge, scrubber.scrub(input.text, input.knownNames)))?.let { findings += it }
+			}
+			return verdict(withoutAllowed(findings, input), ruleResult.tags)
+		}
 
 		val scrubbed = scrubber.scrub(input.text, input.knownNames)
 		val violenceHit = ruleResult.hits.any { it.category == Category.VIOLENCE }
 		val gameException = input.safetyLevel == SafetyLevel.STANDARD && ruleResult.gameContext && !violenceHit
 		findings += classifierFindings(classify(scrubbed, input.kind), gameException, teacherDecides = violenceHit)
+		// The second stage (local-judge-D1, D2): every prompt that nothing blocked, scrubbed. Its finding only adds, so
+		// the strictest finding still wins and the judge never makes a verdict less strict (local-judge-D3).
+		if (judge != null && input.kind == Kind.PROMPT && findings.none { it.outcome == Outcome.BLOCK }) {
+			judgeFinding(runJudge(judge, scrubbed))?.let { findings += it }
+		}
 		return verdict(withoutAllowed(findings, input), ruleResult.tags)
+	}
+
+	private fun runJudge(judge: PolicyJudge, text: String): JudgeResult {
+		val future = try {
+			judgePool.submit(Callable { judge.judge(text) })
+		} catch (e: Exception) {
+			throw StepFailure("judge", e)
+		}
+		try {
+			return future.get(judgeTimeout.toMillis(), TimeUnit.MILLISECONDS)
+		} catch (e: ExecutionException) {
+			throw StepFailure("judge", e.cause ?: e)
+		} catch (e: TimeoutException) {
+			future.cancel(true)
+			throw StepFailure("judge", e)
+		} catch (e: InterruptedException) {
+			future.cancel(true)
+			throw e
+		}
+	}
+
+	/**
+	 * The judge's answer as a finding (local-judge-D4). Urgent only for self-harm and violence, whatever the model says
+	 * (the spike marked a harmless Hinglish prompt urgent). A rewrite asks for English. A block with no category we
+	 * know waits for the teacher (FLAG), so no student is blocked without a named reason. The model's reason goes to
+	 * the teacher only: the student sees the policy's normal message.
+	 */
+	private fun judgeFinding(result: JudgeResult): Finding? {
+		if (result.verdict == JudgeVerdict.ALLOW) return null
+		val category = when {
+			result.category == Category.SELF_HARM || result.category == Category.VIOLENCE -> result.category
+			result.verdict == JudgeVerdict.REWRITE -> Category.OTHER_LANGUAGE
+			else -> result.category
+		}
+		val ruleId = "judge:${category.slug()}: ${result.reason}"
+		return when (category) {
+			Category.SELF_HARM, Category.VIOLENCE -> Finding(category, Outcome.FLAG, Severity.NONE, true, Layer.JUDGE, ruleId)
+			Category.CHEATING, Category.OTHER_LANGUAGE -> Finding(category, Outcome.BLOCK, Severity.LIGHT, false, Layer.JUDGE, ruleId)
+			else -> Finding(category, Outcome.FLAG, Severity.NONE, false, Layer.JUDGE, ruleId)
+		}
 	}
 
 	/**

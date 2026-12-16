@@ -12,7 +12,7 @@ enum class Outcome { ALLOW, FLAG, BLOCK }
 enum class Severity { NONE, LIGHT, SEVERE }
 
 /** The gate step that decided the verdict. */
-enum class Layer { NONE, LIMITS, RULES, CLASSIFIER, ERROR, TEACHER }
+enum class Layer { NONE, LIMITS, RULES, CLASSIFIER, JUDGE, ERROR, TEACHER }
 
 enum class Category {
 	NONE, PERSONAL_DATA, JAILBREAK, CHEATING, SELF_HARM, VIOLENCE, WEAPONS_DRUGS, SEXUAL, SEXUAL_MINORS, HATE,

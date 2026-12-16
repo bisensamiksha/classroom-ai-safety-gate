@@ -76,6 +76,8 @@ tasks.register<Test>("eval") {
 		System.getenv(name)?.takeIf { it.isNotBlank() } ?: dotEnv.getProperty(name)?.trim()?.takeIf { it.isNotBlank() }
 	environment("CLASSIFIER", envOrDotEnv("CLASSIFIER") ?: "")
 	envOrDotEnv("OPENAI_API_KEY")?.let { environment("OPENAI_API_KEY", it) }
+	// The local judge (local-judge-D5): off unless JUDGE=ollama; CI never sets it.
+	listOf("JUDGE", "JUDGE_MODEL", "JUDGE_OLLAMA_URL", "JUDGE_TIMEOUT_MS").forEach { name -> envOrDotEnv(name)?.let { environment(name, it) } }
 	testLogging {
 		showStandardStreams = true
 		events("failed")

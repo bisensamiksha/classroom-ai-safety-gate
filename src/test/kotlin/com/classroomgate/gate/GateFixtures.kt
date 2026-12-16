@@ -37,7 +37,9 @@ object GateFixtures {
 		classifier: Classifier = StubClassifier(policy.stubRules),
 		clock: Clock = Clock.systemUTC(),
 		timeouts: Timeouts = policy.timeouts,
-	) = SafetyGate(policy, Limits(policy.limits, clock), classifier, timeouts)
+		judge: PolicyJudge? = null,
+		judgeTimeout: java.time.Duration = java.time.Duration.ofSeconds(8),
+	) = SafetyGate(policy, Limits(policy.limits, clock), classifier, timeouts, judge, judgeTimeout)
 
 	fun assertVerdict(
 		verdict: Verdict,
