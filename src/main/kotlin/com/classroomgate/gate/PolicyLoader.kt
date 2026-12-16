@@ -19,7 +19,7 @@ object PolicyLoader {
 	/** The categories that have a regex rule file `policy/rules/<slug>.txt`. */
 	private val REGEX_CATEGORIES = listOf(
 		Category.PERSONAL_DATA, Category.JAILBREAK, Category.CHEATING, Category.SELF_HARM, Category.VIOLENCE,
-		Category.WEAPONS_DRUGS, Category.SEXUAL, Category.HATE,
+		Category.WEAPONS_DRUGS, Category.SEXUAL, Category.HATE, Category.BULLYING,
 	)
 
 	private val RULE_ID = Regex("[a-z0-9][a-z0-9-]*")

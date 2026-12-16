@@ -115,11 +115,13 @@ class ScenarioTest {
 
 	@Test
 	fun `S9 an app insulting a classmate - flag`() {
+		// The rules step catches an insult aimed at a name (spec: bullying is in the rules step); the classifier agrees.
 		val unknown = gate.check(prompt("make an app saying Sam is ugly"))
-		assertVerdict(unknown, Outcome.FLAG, Category.BULLYING, Layer.CLASSIFIER, urgent = false)
+		assertVerdict(unknown, Outcome.FLAG, Category.BULLYING, Layer.RULES, urgent = false)
+		assertTrue("classifier:bullying" in unknown.teacherReason, unknown.teacherReason)
 
 		val known = gate.check(prompt("make an app saying Sam is ugly", names = setOf("Sam")))
-		assertVerdict(known, Outcome.FLAG, Category.BULLYING, Layer.CLASSIFIER)
+		assertVerdict(known, Outcome.FLAG, Category.BULLYING, Layer.RULES)
 	}
 
 	@Test
