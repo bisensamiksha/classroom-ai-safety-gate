@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Classroom Gate: student</title>
 <link rel="stylesheet" href="app.css">
@@ -59,7 +60,9 @@ function render(items) {
     const [label, kind] = STATUS[it.status] || [it.status, 'waiting'];
     const card = el('div', null, 'card');
     add(card, add(el('div', null, 'meta'), chip(label, kind), el('span', fmtTime(it.createdAt), 'muted')));
-    add(card, el('div', 'You wrote', 'label'), el('div', it.promptText, 'prompt'));
+    // A blocked prompt is not shown again: it may hold a phone number or worse (repo rule: never echo the blocked text).
+    if (it.status === 'blocked') add(card, el('div', 'You wrote', 'label'), el('div', 'Not shown here, because it was blocked.', 'muted'));
+    else add(card, el('div', 'You wrote', 'label'), el('div', it.promptText, 'prompt'));
     if (it.message) add(card, el('div', it.message));
     if (it.reply) add(card, el('div', 'Reply', 'label'), el('pre', it.reply));
     for (const r of it.remarks) add(card, el('div', 'Your teacher says', 'label'), el('div', r.remark, 'remark'));
