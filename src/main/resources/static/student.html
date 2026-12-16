@@ -33,6 +33,12 @@ const STATUS = {
   'waiting for teacher': ['Waiting for your teacher', 'waiting'],
   'blocked': ['Blocked', 'blocked'],
 };
+// The AI result shows as a project card, not as code (D41).
+const PROJECT = {
+  PROTOTYPE: ['Prototype: only you can see it', 'proto'],
+  REQUESTED: ['Waiting for your teacher to publish', 'waiting'],
+  PUBLISHED: ['Live', 'sent'],
+};
 const errorBox = document.getElementById('error');
 let lastJson = null;
 let aiStopped = false;
@@ -52,9 +58,11 @@ function showControls(me) {
 }
 
 
-// Sent, waiting and blocked hold each idea once; Teacher notes shows every idea the teacher wrote on (D40).
+// Sent, waiting and blocked hold each idea once; Live shows the sent ideas your teacher published (D41), and Teacher
+// notes every idea the teacher wrote on (D40).
 const LISTS = [
   { id: 'sent', label: 'Sent', test: it => it.status === 'sent', empty: 'Nothing sent yet. Send your first idea above.' },
+  { id: 'live', label: 'Live', test: it => it.publishState === 'PUBLISHED', empty: 'Nothing is live yet. Ask your teacher to publish an idea.' },
   { id: 'waiting', label: 'Waiting', test: it => it.status === 'waiting for teacher', empty: 'Nothing is waiting for your teacher.' },
   { id: 'blocked', label: 'Blocked', test: it => it.status === 'blocked', empty: 'Nothing was blocked.' },
   { id: 'notes', label: 'Teacher notes', alert: true, test: it => it.remarks.length > 0, empty: 'Your teacher has not written any notes yet.' },
@@ -86,7 +94,13 @@ function render(items) {
     if (it.status === 'blocked') add(card, el('div', 'You wrote', 'label'), el('div', 'Not shown here, because it was blocked.', 'muted'));
     else add(card, el('div', 'You wrote', 'label'), el('div', it.promptText, 'prompt'));
     if (it.message) add(card, el('div', it.message));
-    if (it.reply) add(card, el('div', 'Reply', 'label'), el('pre', it.reply));
+    if (it.publishState) add(card, projectCard(it, 'App prototype', PROJECT));
+    if (it.publishState === 'PROTOTYPE') {
+      const ask = el('button', 'Ask to publish', 'primary');
+      ask.type = 'button';
+      ask.addEventListener('click', () => askToPublish(it));
+      add(card, add(el('div', null, 'row'), ask));
+    }
     for (const r of it.remarks) add(card, el('div', 'Your teacher says', 'label'), el('div', r.remark, 'remark'));
     root.appendChild(card);
   }
@@ -124,6 +138,18 @@ async function send() {
     sending = false;
     updateSend();
   }
+}
+
+async function askToPublish(it) {
+  showError(errorBox, '');
+  try {
+    await api('/api/my/items/' + it.id + '/publish-request', { method: 'POST' });
+  } catch (e) {
+    if (backToLogin(e)) return;
+    showError(errorBox, e.status === 409 ? 'This idea has changed. The list is updated.' : 'That did not work. Please try again.');
+  }
+  lastJson = null;
+  await refresh();
 }
 
 document.getElementById('switch').addEventListener('click', switchUser);

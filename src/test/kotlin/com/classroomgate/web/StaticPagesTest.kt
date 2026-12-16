@@ -4,6 +4,7 @@ import com.classroomgate.SeedIds
 import com.classroomgate.TestcontainersConfiguration
 import com.classroomgate.loginAs
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -46,6 +47,25 @@ class StaticPagesTest {
 			content { string(containsString("value=\"STANDARD\"")) }
 			content { string(containsString("value=\"STRICTER\"")) }
 			content { string(containsString("/safety-level")) }
+		}
+	}
+
+	@Test
+	fun `no page shows the AI reply as code, both show a project card (D41)`() {
+		for (page in listOf("/teacher.html", "/student.html")) {
+			mockMvc.get(page).andExpect {
+				content { string(not(containsString("Show the AI reply"))) }
+				content { string(not(containsString("el('pre'"))) }
+				content { string(containsString("App prototype")) }
+			}
+		}
+		mockMvc.get("/student.html").andExpect {
+			content { string(containsString("Ask to publish")) }
+			content { string(containsString("/publish-request")) }
+		}
+		mockMvc.get("/teacher.html").andExpect {
+			content { string(containsString("Wants to publish")) }
+			content { string(containsString("'keep-prototype'")) }
 		}
 	}
 }

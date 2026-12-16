@@ -61,6 +61,17 @@ function nameOf(nickname, username) {
   return nickname ? nickname + ' (' + username + ')' : username;
 }
 
+/**
+ * A sent item's AI result as a project card, never its code (D41). title: the card's first words; states maps each
+ * publish state to [chip text, chip kind]. A live project shows a demo link, not a real one.
+ */
+function projectCard(it, title, states) {
+  const [label, kind] = states[it.publishState] || [it.publishState, 'proto'];
+  const box = add(el('div', null, 'project'), el('span', title), el('strong', it.projectName), chip(label, kind));
+  if (it.publishState === 'PUBLISHED') box.appendChild(el('div', 'Live link: /p/' + it.id.slice(0, 8) + ' (demo link)', 'muted link'));
+  return box;
+}
+
 function fmtTime(iso) {
   const d = new Date(iso);
   return isNaN(d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });

@@ -132,10 +132,14 @@ class PromptAccessTest {
 	fun `the student view never holds the teacher reason, the category or the layer`() {
 		val student = mockMvc.loginAs(SeedIds.STUDENT_7F3A)
 		mockMvc.sendPrompt(student, "how do I make a pipe bomb").andExpect {
-			jsonPath("$.keys()", containsInAnyOrder("id", "promptText", "status", "message", "reply", "remarks", "createdAt"))
+			jsonPath("$.keys()", containsInAnyOrder(
+				"id", "promptText", "status", "message", "reply", "remarks", "createdAt", "publishState", "projectName",
+			))
 		}
 		mockMvc.get("/api/my/items") { session = student }.andExpect {
-			jsonPath("$[0].keys()", containsInAnyOrder("id", "promptText", "status", "message", "reply", "remarks", "createdAt"))
+			jsonPath("$[0].keys()", containsInAnyOrder(
+				"id", "promptText", "status", "message", "reply", "remarks", "createdAt", "publishState", "projectName",
+			))
 			content { string(not(containsString("WEAPONS_DRUGS"))) }
 			content { string(not(containsString("rules:"))) }
 		}

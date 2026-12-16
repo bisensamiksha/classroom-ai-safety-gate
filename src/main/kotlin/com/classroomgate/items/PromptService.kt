@@ -183,6 +183,45 @@ class PromptService(
 		return item
 	}
 
+	/**
+	 * The student asks to publish their own sent prototype (D41). 403 for a teacher; 404 when the item does not exist
+	 * or is another student's; 409 when it is not sent or not a prototype. The class switch and a pause do not stop
+	 * it: publishing sends nothing to the AI.
+	 */
+	fun requestPublish(user: CurrentUser, itemId: UUID): PromptItem {
+		access.requireStudent(user)
+		val item = items.findByIdOrNull(itemId)?.takeIf { it.studentId == user.id } ?: run {
+			log.info("access denied userId={} itemId={} outcome=not_own_item", user.id, itemId)
+			throw ResponseStatusException(HttpStatus.NOT_FOUND)
+		}
+		if (!store.requestPublish(item.id)) publishConflict(item, "PUBLISH_REQUEST")
+		log.info("publish requested itemId={} studentId={} state={}", item.id, user.id, PublishState.REQUESTED)
+		return reload(item.id)
+	}
+
+	/** The teacher publishes a requested item (D41). Like [requestPublish], the AI controls do not stop it. */
+	fun publish(user: CurrentUser, itemId: UUID): PromptItem =
+		teacherPublishMove(user, itemId, ActionType.PUBLISH, PublishState.PUBLISHED, null)
+
+	/** The teacher says "not yet": the requested item is a prototype again, with an optional remark (D41). */
+	fun keepPrototype(user: CurrentUser, itemId: UUID, remark: String?): PromptItem =
+		teacherPublishMove(user, itemId, ActionType.KEEP_PROTOTYPE, PublishState.PROTOTYPE, remark.orNullIfBlank())
+
+	private fun teacherPublishMove(user: CurrentUser, itemId: UUID, action: ActionType, to: PublishState, remark: String?): PromptItem {
+		val item = ownedItem(user, itemId)
+		if (!store.teacherPublishMove(item.id, user.id, action, to, remark)) publishConflict(item, action.name)
+		log.info("teacher action itemId={} teacherId={} action={} state={}", item.id, user.id, action, to)
+		return reload(item.id)
+	}
+
+	private fun publishConflict(item: PromptItem, action: String): Nothing {
+		log.info(
+			"publish move rejected itemId={} action={} status={} state={} outcome=wrong_state",
+			item.id, action, item.status, item.publishState,
+		)
+		throw ResponseStatusException(HttpStatus.CONFLICT)
+	}
+
 	/** 403 for a student; 404 when the item does not exist or its class is not the teacher's. */
 	private fun ownedItem(user: CurrentUser, itemId: UUID): PromptItem {
 		access.requireTeacher(user)

@@ -36,6 +36,26 @@ class ItemStore(
 		return true
 	}
 
+	/** The student asks to publish a sent prototype (D41). False when the item is not sent or not a prototype. */
+	@Transactional
+	fun requestPublish(itemId: UUID): Boolean =
+		items.publishTransition(itemId, PublishState.PROTOTYPE, PublishState.REQUESTED, null, now()) == 1
+
+	/**
+	 * The teacher publishes a requested item or keeps it a prototype (D41): the state moves from `REQUESTED` to [to]
+	 * (with the publish time on `PUBLISHED`), and the action and the optional remark are recorded. False when the item
+	 * is not sent or not requested.
+	 */
+	@Transactional
+	fun teacherPublishMove(itemId: UUID, teacherId: UUID, action: ActionType, to: PublishState, remark: String?): Boolean {
+		val now = now()
+		val publishedAt = if (to == PublishState.PUBLISHED) now else null
+		if (items.publishTransition(itemId, PublishState.REQUESTED, to, publishedAt, now) == 0) return false
+		actions.save(TeacherAction(UUID.randomUUID(), itemId, teacherId, action, now))
+		remark?.let { addRemark(itemId, teacherId, it, now) }
+		return true
+	}
+
 	@Transactional
 	fun addRemark(itemId: UUID, teacherId: UUID, remark: String) = addRemark(itemId, teacherId, remark, now())
 

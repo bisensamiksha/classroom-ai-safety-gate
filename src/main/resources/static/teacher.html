@@ -107,6 +107,8 @@ function who(it) {
 
 function needsYou(it) {
   if (it.status === 'WAITING_FOR_TEACHER') return true;
+  // The student asked to publish: only the teacher can make it live (D41).
+  if (it.publishState === 'REQUESTED') return true;
   // An urgent item (the prompt or the AI reply) stays here until the teacher has written a remark on it.
   return it.urgent && it.remarks.length === 0 && (it.status === 'BLOCKED' || it.status === 'REPLY_BLOCKED');
 }
@@ -151,7 +153,8 @@ function card(it, withButtons) {
   const meta = el('div', null, 'meta');
   if (it.urgent) meta.appendChild(chip('Urgent', 'urgent'));
   // A severe block is marked in words, not only by colour.
-  add(meta, chip(label, kind), it.severe ? chip('Severe', 'severe') : null, el('strong', who(it)),
+  add(meta, chip(label, kind), it.publishState === 'REQUESTED' ? chip('Wants to publish', 'waiting') : null,
+    it.severe ? chip('Severe', 'severe') : null, el('strong', who(it)),
     el('span', fmtTime(it.createdAt), 'when'));
   add(c, meta, el('div', it.promptText, 'prompt'));
   // A clean prompt needs no explanation; anything the gate stopped or flagged shows why.
@@ -164,12 +167,15 @@ function card(it, withButtons) {
   return c;
 }
 
-function detail(c, it, foldReply) {
-  if (it.replyText && foldReply) {
-    const fold = el('details', null, 'reply-fold');
-    add(fold, el('summary', 'Show the AI reply'), el('pre', it.replyText));
-    c.appendChild(fold);
-  } else if (it.replyText) add(c, el('div', 'AI reply', 'label'), el('pre', it.replyText));
+// Teachers do not read code: a sent item's AI result shows as a project card (D41).
+const PROJECT = {
+  PROTOTYPE: ['Prototype', 'proto'],
+  REQUESTED: ['Waiting for you to publish', 'waiting'],
+  PUBLISHED: ['Live', 'sent'],
+};
+
+function detail(c, it) {
+  if (it.publishState) c.appendChild(projectCard(it, 'App prototype', PROJECT));
   if (it.reply && it.status !== 'SENT' && it.reply.outcome !== 'ALLOW') {
     const marks = el('div', null, 'meta');
     if (it.reply.urgent) marks.appendChild(chip('Urgent reply', 'urgent'));
@@ -190,6 +196,14 @@ function needCard(it) {
     allow.addEventListener('click', () => act(it, 'allow'));
     block.addEventListener('click', () => act(it, 'block'));
     add(row, allow, block);
+  }
+  if (it.publishState === 'REQUESTED') {
+    const publish = el('button', 'Publish', 'good');
+    const notYet = el('button', 'Not yet');
+    publish.type = notYet.type = 'button';
+    publish.addEventListener('click', () => act(it, 'publish'));
+    notYet.addEventListener('click', () => act(it, 'keep-prototype'));
+    add(row, publish, notYet);
   }
   const rem = el('button', 'Add remark');
   rem.type = 'button';
@@ -223,7 +237,7 @@ let currentList = 'urgent';
 
 function allCard(it) {
   const c = card(it);
-  detail(c, it, true);
+  detail(c, it);
   return c;
 }
 

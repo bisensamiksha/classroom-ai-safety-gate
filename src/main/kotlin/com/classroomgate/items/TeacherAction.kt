@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import java.time.Instant
 import java.util.UUID
 
-enum class ActionType { ALLOW, BLOCK, REMARK, PAUSE, UNPAUSE, AI_OFF, AI_ON, SAFETY_LEVEL }
+enum class ActionType { ALLOW, BLOCK, REMARK, PAUSE, UNPAUSE, AI_OFF, AI_ON, SAFETY_LEVEL, PUBLISH, KEEP_PROTOTYPE }
 
 /** One teacher action on an item: who, what, when. */
 @Entity

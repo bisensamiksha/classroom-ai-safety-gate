@@ -19,7 +19,7 @@ data class PromptRequest(val text: String? = null)
 
 data class RemarkRequest(val remark: String? = null)
 
-/** Student endpoints: send a prompt, read your own items. */
+/** Student endpoints: send a prompt, read your own items, ask to publish one. */
 @RestController
 @RequestMapping("/api")
 class StudentItemsController(
@@ -40,6 +40,11 @@ class StudentItemsController(
 		access.requireStudent(user)
 		return reader.studentItems(user.id)
 	}
+
+	/** Ask the teacher to publish a sent prototype (D41). Own items only: another student's item is 404. */
+	@PostMapping("/my/items/{id}/publish-request")
+	fun requestPublish(user: CurrentUser, @PathVariable id: UUID): StudentItemView =
+		reader.studentItem(prompts.requestPublish(user, id))
 }
 
 /** Teacher endpoints: the class list and the actions on an item. Owner of the item's class only. */
@@ -63,6 +68,14 @@ class TeacherItemsController(
 	@PostMapping("/items/{id}/block")
 	fun block(user: CurrentUser, @PathVariable id: UUID, @RequestBody(required = false) body: RemarkRequest?): TeacherItemView =
 		reader.teacherItem(prompts.block(user, id, body?.remark).id)
+
+	@PostMapping("/items/{id}/publish")
+	fun publish(user: CurrentUser, @PathVariable id: UUID): TeacherItemView =
+		reader.teacherItem(prompts.publish(user, id).id)
+
+	@PostMapping("/items/{id}/keep-prototype")
+	fun keepPrototype(user: CurrentUser, @PathVariable id: UUID, @RequestBody(required = false) body: RemarkRequest?): TeacherItemView =
+		reader.teacherItem(prompts.keepPrototype(user, id, body?.remark).id)
 
 	@PostMapping("/items/{id}/remarks")
 	fun addRemark(user: CurrentUser, @PathVariable id: UUID, @RequestBody(required = false) body: RemarkRequest?): TeacherItemView =

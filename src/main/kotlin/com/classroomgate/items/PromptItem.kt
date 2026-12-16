@@ -25,6 +25,12 @@ import java.util.UUID
 enum class ItemStatus { SENDING, WAITING_FOR_TEACHER, SENT, BLOCKED, REPLY_BLOCKED }
 
 /**
+ * A sent item's AI result is a prototype until the class's teacher publishes it (D41). `REQUESTED`: the student asked
+ * to publish, and it waits for the teacher.
+ */
+enum class PublishState { PROTOTYPE, REQUESTED, PUBLISHED }
+
+/**
  * A student's prompt and what happened to it. The text fields are student data: never log them (non-negotiable 5).
  * [studentMessage] is what the student sees now. The reply fields stay null until the AI answers (or fails).
  */
@@ -112,6 +118,14 @@ class PromptItem(
 	@Column(name = "reply_severity")
 	var replySeverity: Severity? = null
 
+	@Enumerated(EnumType.STRING)
+	@Column(name = "publish_state", nullable = false)
+	var publishState: PublishState = PublishState.PROTOTYPE
+
+	/** When the teacher published it; null before. */
+	@Column(name = "published_at")
+	var publishedAt: Instant? = null
+
 	/** Urgent for the teacher: the prompt or the reply. */
 	val anyUrgent: Boolean get() = urgent || replyUrgent
 
@@ -141,6 +155,24 @@ interface PromptItemRepository : JpaRepository<PromptItem, UUID> {
 		@Param("from") from: Collection<ItemStatus>,
 		@Param("to") to: ItemStatus,
 		@Param("message") message: String?,
+		@Param("now") now: Instant,
+	): Int
+
+	/**
+	 * Moves a sent item's publish state from [from] to [to] only if it still fits, so two clicks cannot both win (D41).
+	 * [publishedAt] is set on publish and stays null otherwise. Returns the number of rows changed: 0 or 1.
+	 */
+	@Transactional
+	@Modifying
+	@Query(
+		"update PromptItem i set i.publishState = :to, i.publishedAt = :publishedAt, i.updatedAt = :now " +
+			"where i.id = :id and i.status = com.classroomgate.items.ItemStatus.SENT and i.publishState = :from",
+	)
+	fun publishTransition(
+		@Param("id") id: UUID,
+		@Param("from") from: PublishState,
+		@Param("to") to: PublishState,
+		@Param("publishedAt") publishedAt: Instant?,
 		@Param("now") now: Instant,
 	): Int
 }

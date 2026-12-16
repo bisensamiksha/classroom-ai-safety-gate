@@ -546,3 +546,11 @@ What comes next, and why it waits. Each line names the decision behind it.
 - Why: Samiksha's words: "instead of only one list in teachers tab can you make seperate lists side by side like 'needs you' and other like students work, warning, etc. You decide what to name and how to categorise. By default urgent will be open. Similarly in students tab, instead of one long list, divide it in sent, blocked, remarked etc" and "I mean dividing list in horoszontal tabs not one below each other".
 - Ruling (Claude): the names and the split above.
 - Status: decided (Samiksha)
+
+## D41 - A project goes live only when the teacher publishes it
+
+- When: 15:28, take-home
+- Chose: every AI result is a prototype. The student presses "Ask to publish"; the request goes to the teacher's Needs you tab with Publish and Not yet. Only Publish makes it live (a demo link line, no real hosting). Not yet sends it back to prototype, with an optional remark. Neither page shows AI code: both show a project card. The server allows each move only from the right state, in one conditional update, and only for the class's own teacher or the student who owns the item.
+- Why: Samiksha's words: "once we receive reply from AI, the project can be published or sent to live only when approved by teacher otherwise it'll be just a protoype without any actual use. Also instead of showing code, can we just show a link or placard for now, becaue teachers won't be able to understand code".
+- Ruling (Claude): the student asks first; pausing a student or switching off the class AI does not stop publishing, because publishing sends nothing to the AI; a teacher block after a request leaves nothing to publish.
+- Status: decided (Samiksha)

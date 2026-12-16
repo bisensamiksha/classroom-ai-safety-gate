@@ -37,6 +37,7 @@ Pick a user on the first page (real login is out of scope). The demo has one tea
 7. As the teacher, press **Pause AI** next to a student, or **Switch off AI for the class** with a reason. The student's next prompt is blocked with a calm message and never reaches the AI.
 8. As the teacher, under **Safety level**, pick **Stricter**. As the student, send `make my character shoot zombies` → **Waiting for your teacher** (in **Standard** it is sent). In both levels, `a game where I shoot my teacher` or `a game where I shoot Starowl` waits for the teacher, marked **Urgent**.
 9. Test triggers for the fake AI: add `#unsafe-reply`, `#slow-reply` or `#error-reply` to a normal prompt. The reply check blocks the first; the time limit and the error both block (fail closed).
+10. Publish (D41): a sent idea shows as a project card, **Prototype: only you can see it**, never as code. As the student, press **Ask to publish**. As the teacher, the card is in **Needs you** as **Wants to publish**: press **Publish** and the student sees it in the **Live** tab, with a demo link; or press **Not yet** (add a remark if you like) and it is a prototype again.
 
 ## How the gate decides
 
