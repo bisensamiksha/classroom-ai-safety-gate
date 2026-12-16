@@ -22,7 +22,8 @@
     <div id="error" class="error" hidden></div>
   </section>
   <h2>Your ideas</h2>
-  <div id="items"></div>
+  <div id="tabs" class="tabs" role="tablist" aria-label="Your ideas"></div>
+  <div id="items" role="tabpanel"></div>
   <p id="empty" class="empty" hidden>Nothing yet. Send your first idea above.</p>
 </main>
 <script src="app.js"></script>
@@ -51,11 +52,33 @@ function showControls(me) {
 }
 
 
+// Sent, waiting and blocked hold each idea once; Teacher notes shows every idea the teacher wrote on (D40).
+const LISTS = [
+  { id: 'sent', label: 'Sent', test: it => it.status === 'sent', empty: 'Nothing sent yet. Send your first idea above.' },
+  { id: 'waiting', label: 'Waiting', test: it => it.status === 'waiting for teacher', empty: 'Nothing is waiting for your teacher.' },
+  { id: 'blocked', label: 'Blocked', test: it => it.status === 'blocked', empty: 'Nothing was blocked.' },
+  { id: 'notes', label: 'Teacher notes', alert: true, test: it => it.remarks.length > 0, empty: 'Your teacher has not written any notes yet.' },
+];
+let currentList = 'sent';
+let allItems = [];
+
+function listOf(status) {
+  return (LISTS.find(l => l.id !== 'notes' && l.test({ status, remarks: [] })) || LISTS[0]).id;
+}
+
 function render(items) {
+  allItems = items;
+  const defs = LISTS.map(l => Object.assign({ count: items.filter(l.test).length }, l));
+  drawTabs(document.getElementById('tabs'), defs, currentList, id => { currentList = id; render(allItems); });
+  const list = LISTS.find(l => l.id === currentList);
   const root = document.getElementById('items');
+  root.setAttribute('aria-labelledby', 'tab-' + list.id);
   root.replaceChildren();
-  document.getElementById('empty').hidden = items.length > 0;
-  for (const it of items) {
+  const inList = items.filter(list.test);
+  const empty = document.getElementById('empty');
+  empty.textContent = list.empty;
+  empty.hidden = inList.length > 0;
+  for (const it of inList) {
     const [label, kind] = STATUS[it.status] || [it.status, 'waiting'];
     const card = el('div', null, 'card');
     add(card, add(el('div', null, 'meta'), chip(label, kind), el('span', fmtTime(it.createdAt), 'when')));
@@ -89,7 +112,9 @@ async function send() {
   sending = true;
   updateSend();
   try {
-    await api('/api/prompts', { method: 'POST', body: { text } });
+    const result = await api('/api/prompts', { method: 'POST', body: { text } });
+    // Show the list the new idea landed in.
+    if (result && result.status) currentList = listOf(result.status);
     box.value = '';
     lastJson = null;
     await refresh();

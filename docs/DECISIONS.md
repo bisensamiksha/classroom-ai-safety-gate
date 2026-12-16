@@ -538,3 +538,11 @@ What comes next, and why it waits. Each line names the decision behind it.
 - Why: Samiksha's words: "Also don't use student's name, just write some psuedonames". This also matches imagi's rule that a student is a pseudonymous username.
 - Ruling (Claude): one capital letter only (Pixelfox, not PixelFox). The word rules find a name as a capital letter and lowercase letters, and D36 stops rule changes; a camel-case name made one scenario test fall from the rules layer to the classifier.
 - Status: decided (Samiksha)
+
+## D40 - Lists as horizontal tabs
+
+- When: 15:17, take-home
+- Chose: the teacher's work is in four tabs, each with a count: Urgent (opens first), Needs you, Blocked and Sent. Each item sits in exactly one tab, and the student filter applies to all four. The student's ideas are in four tabs: Sent, Waiting, Blocked and Teacher notes (every idea the teacher wrote on); after sending, the page shows the tab where the new idea landed.
+- Why: Samiksha's words: "instead of only one list in teachers tab can you make seperate lists side by side like 'needs you' and other like students work, warning, etc. You decide what to name and how to categorise. By default urgent will be open. Similarly in students tab, instead of one long list, divide it in sent, blocked, remarked etc" and "I mean dividing list in horoszontal tabs not one below each other".
+- Ruling (Claude): the names and the split above.
+- Status: decided (Samiksha)

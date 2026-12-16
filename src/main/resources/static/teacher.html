@@ -52,16 +52,14 @@
       </div>
     </div>
   </details>
-  <h2>Needs you <span id="needs-count" class="count" hidden></span></h2>
-  <div id="needs"></div>
-  <p id="needs-empty" class="empty" hidden>Nothing needs you right now.</p>
-  <h2>All activity</h2>
-  <div class="row">
-    <label for="filter">Show</label>
-    <select id="filter"><option value="">All students</option></select>
+  <h2>Your class's work</h2>
+  <div class="row spread">
+    <div id="tabs" class="tabs" role="tablist" aria-label="Lists"></div>
+    <span class="row filter"><label for="filter">Show</label>
+    <select id="filter"><option value="">All students</option></select></span>
   </div>
-  <div id="all"></div>
-  <p id="all-empty" class="empty" hidden>No activity yet.</p>
+  <div id="list" role="tabpanel"></div>
+  <p id="list-empty" class="empty" hidden></p>
 </main>
 <script src="app.js"></script>
 <script>
@@ -202,6 +200,27 @@ function needCard(it) {
   return c;
 }
 
+function isUrgent(it) {
+  return it.urgent || (it.reply && it.reply.urgent);
+}
+
+function isBlocked(it) {
+  return it.status === 'BLOCKED' || it.status === 'REPLY_BLOCKED';
+}
+
+// Each item sits in exactly one list. Urgent opens first (D40).
+const LISTS = [
+  { id: 'urgent', label: 'Urgent', alert: true, test: it => needsYou(it) && isUrgent(it), card: needCard,
+    empty: 'Nothing urgent right now.' },
+  { id: 'needs', label: 'Needs you', alert: true, test: it => needsYou(it) && !isUrgent(it), card: needCard,
+    empty: 'Nothing is waiting for you.' },
+  { id: 'blocked', label: 'Blocked', test: it => !needsYou(it) && isBlocked(it), card: allCard,
+    empty: 'The gate has not blocked anything.' },
+  { id: 'sent', label: 'Sent', test: it => !needsYou(it) && !isBlocked(it), card: allCard,
+    empty: 'No work sent yet.' },
+];
+let currentList = 'urgent';
+
 function allCard(it) {
   const c = card(it);
   detail(c, it, true);
@@ -214,18 +233,18 @@ function draw() {
   if (active && active.tagName === 'TEXTAREA' && active.id.startsWith('remark-')) {
     pos = [active.id, active.selectionStart, active.selectionEnd];
   }
-  const needs = items.filter(needsYou);
-  const needsRoot = document.getElementById('needs');
-  needsRoot.replaceChildren(...needs.map(needCard));
-  document.getElementById('needs-empty').hidden = needs.length > 0;
-  const count = document.getElementById('needs-count');
-  count.textContent = needs.length;
-  count.hidden = needs.length === 0;
-
   const chosen = filter.value;
   const shown = items.filter(it => !chosen || it.studentId === chosen);
-  document.getElementById('all').replaceChildren(...shown.map(allCard));
-  document.getElementById('all-empty').hidden = shown.length > 0;
+  const defs = LISTS.map(l => Object.assign({ count: shown.filter(l.test).length }, l));
+  drawTabs(document.getElementById('tabs'), defs, currentList, id => { currentList = id; draw(); });
+  const list = LISTS.find(l => l.id === currentList);
+  const inList = shown.filter(list.test);
+  const panel = document.getElementById('list');
+  panel.setAttribute('aria-labelledby', 'tab-' + list.id);
+  panel.replaceChildren(...inList.map(list.card));
+  const empty = document.getElementById('list-empty');
+  empty.textContent = list.empty;
+  empty.hidden = inList.length > 0;
 
   if (pos) {
     const ta = document.getElementById(pos[0]);

@@ -82,3 +82,29 @@ function poll(fn) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
   return run;
 }
+
+/**
+ * Draws a row of tabs with a count each, one list shown at a time. defs: [{ id, label, count, alert }].
+ * Calls onPick(id) when a tab is chosen. Arrow keys move between tabs.
+ */
+function drawTabs(bar, defs, current, onPick) {
+  bar.replaceChildren();
+  defs.forEach((d, i) => {
+    const b = el('button', null, 'tab' + (d.alert && d.count ? ' alert' : ''));
+    b.type = 'button';
+    b.id = 'tab-' + d.id;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(d.id === current));
+    b.tabIndex = d.id === current ? 0 : -1;
+    add(b, el('span', d.label), el('span', String(d.count), 'n'));
+    b.addEventListener('click', () => onPick(d.id));
+    b.addEventListener('keydown', e => {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!step) return;
+      const next = defs[(i + step + defs.length) % defs.length].id;
+      onPick(next);
+      document.getElementById('tab-' + next).focus();
+    });
+    bar.appendChild(b);
+  });
+}

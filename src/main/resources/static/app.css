@@ -99,3 +99,14 @@ details.settings > summary .muted { font-weight: 400; font-size: .9rem; margin-l
 @media (max-width: 480px) { html { font-size: 16px; } main { padding: 8px 14px 48px; } .users { grid-template-columns: 1fr; } }
 .reply-fold { margin-top: 8px; }
 .reply-fold > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent); font-weight: 600; font-size: .9rem; }
+
+/* Tabs: one list at a time (D40) */
+.tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; }
+.tab { min-height: 44px; padding: 6px 14px; border: 0; border-radius: 999px; background: transparent; display: inline-flex; align-items: center; gap: 8px; }
+.tab:hover { background: var(--bg); }
+.tab[aria-selected="true"] { background: var(--ink); color: #fff; }
+.tab .n { min-width: 22px; padding: 0 7px; border-radius: 999px; background: var(--bg); color: var(--muted); font-size: .78rem; text-align: center; }
+.tab[aria-selected="true"] .n { background: rgba(255,255,255,.18); color: #fff; }
+.tab.alert .n { background: var(--red); color: #fff; }
+.filter { margin: 0; }
+#list, #items { margin-top: 8px; }
