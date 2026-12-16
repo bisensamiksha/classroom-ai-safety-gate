@@ -215,6 +215,8 @@ Measured on labelled prompts written **before** the rules existed and never used
 - The judge's first policy over-blocked everyday English ("my code is killing me", "kill the background process"). The eval caught it, and the fix went into the policy's definitions, not into more patterns.
 - The remaining differences from the labels are stricter than the label, never looser.
 
+Every prompt, with its expected and actual result in both setups, is listed in [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md), so the results can be read without running anything.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Testing And CI
@@ -276,6 +278,7 @@ classroom-ai-safety-gate/
 |---|---|
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Every design decision, with the reason and the alternatives rejected |
 | [docs/EVAL-RESULTS.md](docs/EVAL-RESULTS.md) | Each eval round: setup, scores per category, misses and what changed |
+| [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md) | Every labelled prompt with its expected and actual result, with and without the local judge |
 | [docs/SCOPE.md](docs/SCOPE.md) | Scope and the test scenarios |
 | [src/main/resources/policy/judge-policy.md](src/main/resources/policy/judge-policy.md) | The written policy the local judge follows |
 
