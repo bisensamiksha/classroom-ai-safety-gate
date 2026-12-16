@@ -554,3 +554,10 @@ What comes next, and why it waits. Each line names the decision behind it.
 - Why: Samiksha's words: "once we receive reply from AI, the project can be published or sent to live only when approved by teacher otherwise it'll be just a protoype without any actual use. Also instead of showing code, can we just show a link or placard for now, becaue teachers won't be able to understand code".
 - Ruling (Claude): the student asks first; pausing a student or switching off the class AI does not stop publishing, because publishing sends nothing to the AI; a teacher block after a request leaves nothing to publish.
 - Status: decided (Samiksha)
+
+## D42 - Block is the highlighted button on urgent items
+
+- When: 16:22, take-home
+- Chose: on an urgent item, Block is the solid red button and Allow is a plain outlined one. In Needs you, Allow stays the highlighted button.
+- Why: Samiksha's words: "when the approval or rejection is in "Urgent" list then highlight the "Block" button not "Allow"". The safe choice stands out, and allowing an urgent item takes a deliberate choice.
+- Status: decided (Samiksha)

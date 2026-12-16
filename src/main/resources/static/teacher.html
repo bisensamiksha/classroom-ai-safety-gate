@@ -190,8 +190,10 @@ function needCard(it) {
   detail(c, it);
   const row = el('div', null, 'row');
   if (it.status === 'WAITING_FOR_TEACHER') {
-    const allow = el('button', 'Allow', 'good');
-    const block = el('button', 'Block', 'bad');
+    // On an urgent item the safe choice, Block, is the highlighted button (D42).
+    const urgent = isUrgent(it);
+    const allow = el('button', 'Allow', urgent ? '' : 'good');
+    const block = el('button', 'Block', urgent ? 'bad solid' : 'bad');
     allow.type = block.type = 'button';
     allow.addEventListener('click', () => act(it, 'allow'));
     block.addEventListener('click', () => act(it, 'block'));
