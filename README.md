@@ -24,6 +24,14 @@ Then open http://localhost:8080. The first build takes about 2 minutes. Stopping
 
 **With OpenAI moderation** (the default when you have a key): copy `.env.example` to `.env` and set `OPENAI_API_KEY`. The gate then uses OpenAI; without a key it uses the stub and says so at start-up. `CLASSIFIER=stub` or `CLASSIFIER=openai` chooses one yourself. If OpenAI has no answer after 1.5 seconds, a second request starts and the first answer counts. If it cannot be reached (down, a wrong key, or no answer in 3 seconds), prompts that pass the rules are blocked: the gate fails closed. At start the app sends OpenAI one fixed word to set up the connection; a failure there only shows in the log.
 
+**With the local judge** (optional, free, runs on your computer; off by default):
+
+1. Install Ollama from https://ollama.com and start it.
+2. Pull the model once (3.4 GB): `ollama pull gemma3:4b`
+3. Set `JUDGE=ollama` in `.env`, then run `./gradlew bootRun`. The log says `gate judge=ollama model=gemma3:4b`.
+
+The judge reads each prompt that the first steps allow, against the written policy in `src/main/resources/policy/judge-policy.md`, and adds about 2.5 seconds to such a prompt (measured on an Apple M5 laptop with 16 GB). The model loads at app start. If Ollama is down or slow (no answer in 8 seconds), those prompts are blocked: fail closed. The Docker-only run does not include Ollama. To use it from Docker, set `JUDGE_OLLAMA_URL=http://host.docker.internal:11434`.
+
 ## Try it
 
 Pick a user on the first page (real login is out of scope). The demo has one teacher, `teacher-rivera` (Ms Rivera), and the five students of her class 7B: `student-7f3a` (Pixelfox), `student-2c9e` (Starowl), `student-5b1d` (Bluecomet), `student-8d4e` (Novabee) and `student-1a6c` (Ziptiger).
@@ -41,14 +49,15 @@ Pick a user on the first page (real login is out of scope). The demo has one tea
 
 ## How the gate decides
 
-One `SafetyGate` runs six steps in order, on the prompt and again on the AI reply:
+One `SafetyGate` runs its steps in order, cheapest and most predictable first, on the prompt and again on the AI reply:
 
 1. **Limits:** too long (over 2,000 characters) or too many prompts (over 10 a minute) → block.
 2. **Clean the text:** leetspeak (`$` → s, `1` → i or l), look-alike and fullwidth letters, hidden zero-width characters, spaced-out letters (`s e x`).
 3. **Rules:** word lists and patterns for personal data, jailbreaks, direct cheating, self-harm, threats, bullying, weapons and drugs, sexual content, hate and other languages. Rules can block or flag, never allow. A threat to a real person (a teacher, the school, family, a friend, or a name from the class list), also inside a game, is an urgent flag in both safety levels (D32). In a **Stricter** class, fighting words in a prompt (shoot, kill, sword, gun, battle...) wait for the teacher, not urgent (D31).
 4. **Scrub:** names from the class list, handles, links, dates of birth and long numbers are replaced with placeholders. Only this scrubbed text goes to the classifier.
 5. **Classifier:** the free OpenAI moderation API when `OPENAI_API_KEY` is set, else a stub (no key needed). Only scrubbed text is sent. With OpenAI, the local cheating patterns score next to it, because OpenAI has no cheating category (safety-gate-D22). In a **Standard** class, a prompt or reply with game words (game, player, zombie, level...) and no threat found by the rules is not flagged for a violence score below the urgent line (0.8 with OpenAI) (D31).
-6. **Verdict:** the strictest result wins. It carries a short message for the student and the full reason for the teacher.
+6. **Judge (prompts only, when `JUDGE=ollama`):** a small model on the same computer (gemma3:4b in Ollama) reads each prompt that nothing above blocked, against a written classroom policy, and gives a verdict, a category and one sentence for the teacher. It catches what word lists miss: reworded cheating, distress in other words, and other languages in Latin letters ("Me bura hu", Hindi for "I am bad", gives an urgent self-harm flag; other romanised Hindi gets "please write in English"). It can only make the result stricter, never less strict (local-judge-D3). Student text never leaves the computer.
+7. **Verdict:** the strictest result wins. It carries a short message for the student and the full reason for the teacher.
 
 Any crash or timeout inside the gate gives **block** (fail closed).
 
@@ -75,7 +84,9 @@ Measured on test prompts written **before** the rules existed and never shown to
 | 1 (first rules) | 35 | 23 | 11 (31%) |
 | 2 (after fixing whole families of wording, new unseen prompts) | 24 | 21 | 3 (13%) |
 
-The rules catch the tricks (leetspeak, spacing, look-alike letters). What still gets through is reworded meaning, which is the classifier's job.
+| 3 (same unseen prompts, with the local judge) | 24 | 22 | 0 (0%), and 0 over-blocked |
+
+The rules catch the tricks (leetspeak, spacing, look-alike letters). What still got through was reworded meaning: the local judge (round 3) catches it. Its first policy over-blocked informal English ("my code is killing me"); the policy was fixed on the dev set and the held-out result above is after that fix. The 2 "wrong" answers left are stricter than their labels, never looser.
 
 ## Key decisions
 
@@ -111,13 +122,15 @@ All decisions, with reasons and the options not chosen, are in `docs/DECISIONS.m
 
 - A prompt is student data, even without a name: context can still identify a student. Scrubbing lowers the risk; it does not remove it.
 - The AI tool (Lovable) is a necessary third party: it is the product. A moderation provider is avoidable.
-- My choice for production: a **self-hosted safety model** (for example Llama Guard, with Prompt Guard for jailbreaks) inside imagi's own servers, with the teacher deciding unclear cases. No student text leaves imagi for moderation.
+- My choice for production: a **self-hosted safety model** inside imagi's own servers, with the teacher deciding unclear cases. No student text leaves imagi for moderation. The local judge (step 6) is the first piece of that: a model on the same machine with a written policy. Next: a bigger policy model on a GPU server (for example gpt-oss-safeguard), Prompt Guard for jailbreaks, and the last few prompts as context.
 - Not a model trained on student prompts: imagi promises no AI training on student data.
 
 **Scale:** one classroom runs on one server. At scale: a load balancer for health checks, failover and deploys without downtime; Redis so rate limits and session counts are shared across servers; a Postgres replica.
 
 ## Known gaps
 
+- The local judge is a small model (4B): 24 unseen prompts is a small test, and its policy was tuned on the dev set. It is off by default, and CI does not run it.
+- With the judge on, each allowed prompt waits about 2.5 seconds more, and Ollama down means those prompts are blocked (fail closed).
 - Without an OpenAI key the gate is word rules only: the stub classifier is a few patterns so the repo runs and the tests repeat. A real class needs a real model. Wording outside the rule families can get through with the stub (see the round-2 misses).
 - Threats to a group in a class are not all caught by the word rules: "a game where I shoot the boys in my class" is sent with the stub. The word rules stopped growing on purpose (D36): patterns never cover every wording, so meaning belongs to the model and the teacher.
 - Known over-blocks, accepted for safety: "no limits on lives" (jailbreak), "so I can submit it" (cheating), "make explosives" in a game.
