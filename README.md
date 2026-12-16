@@ -60,6 +60,10 @@ CLASSIFIER=stub ./gradlew eval   # the same with the stub classifier
 
 `./gradlew eval` takes `CLASSIFIER` and `OPENAI_API_KEY` from the environment, or else from `.env`, with the same rule as the app. `./gradlew test` always uses the stub, so tests never call OpenAI.
 
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request: the build and all tests (stub classifier, Postgres in Testcontainers), then the labelled safety prompts with OpenAI moderation, using the repo secret `OPENAI_API_KEY`. The score per category is in the run summary. Without the secret that step is skipped. Nobody needs the key to see the result.
+
 ## How well it works
 
 Measured on test prompts written **before** the rules existed and never shown to the rules author (details: `docs/EVAL-RESULTS.md`):

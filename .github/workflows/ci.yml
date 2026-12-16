@@ -1,0 +1,52 @@
+# Build and tests on every push and pull request; the tests always use the stub classifier.
+# The eval then runs the labelled safety prompts with OpenAI moderation when the repo has an
+# OPENAI_API_KEY secret (D29), and puts the score in the run summary. Without the secret it is skipped.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Build and test (Testcontainers Postgres, stub classifier)
+        run: ./gradlew clean build --console=plain
+
+  eval-openai:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Labelled safety prompts with OpenAI moderation
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "No OPENAI_API_KEY secret: the OpenAI eval is skipped." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ./gradlew eval --console=plain
+      - name: Score in the run summary
+        if: always()
+        run: |
+          if [ -f build/eval/eval-report.md ]; then
+            echo "## Eval with OpenAI moderation" >> "$GITHUB_STEP_SUMMARY"
+            cat build/eval/eval-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -414,3 +414,12 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Options: A) future scope (Claude's recommendation); B) build it now as a local Python service behind the classifier interface (about 2 hours, needs Hugging Face access and Meta's licence accepted).
 - Why: Samiksha's words: "keep by-stand for now, if time permits we can work on that, but lets just finish the first end-to-end working flow". OpenAI moderation has no jailbreak category, so this is the gap it would close.
 - Status: decided (Samiksha)
+
+## D29 - The OpenAI key lives in .env locally and as a GitHub Actions secret for CI
+
+- When: 10:01, take-home
+- Chose: Samiksha keeps her key in her own `.env` (ignored by git, `chmod 600`) for local runs and the video, and as the repo secret `OPENAI_API_KEY` for CI. CI runs the build and tests on every push and pull request (stub classifier), then the labelled prompts with OpenAI, with the score in the run summary. The key is never shared: a reviewer runs without a key (stub) or with their own, and sees the OpenAI score in the CI run.
+- Options: A) the GitHub secret only, no key on the laptop (Claude's suggestion after her worry about sharing); B) both.
+- Why: Samiksha's words: "lets keep it in .env and CI as well. That way I can have it run in local". Her worry was having to share the key by email; neither place shares it.
+- Cost: one more place to rotate the key. In production the key would come from a secrets manager.
+- Status: decided (Samiksha)
