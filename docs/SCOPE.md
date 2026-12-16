@@ -40,6 +40,7 @@ At imagi, students (12 to 18) build apps with AI, in class, with their teacher. 
 | O7 | Load balancer, Redis, Postgres replica | one classroom runs on one server | needed for availability and shared rate limits at scale |
 | O8 | Browser tests (Playwright) | time (D21) | a separate `./gradlew e2e` task |
 | O9 | Two age bands (middle school, high school) | time goes to the review and the video (D25) | one setting per class picks a policy file; middle school flags sooner and sends dating topics to the teacher |
+| O10 | Prompt Guard 2 for jailbreaks | standby: finish the end-to-end flow first (D28) | a small local model service behind the classifier interface, after the text clean-up |
 
 ## Scenario table (D12): the must-pass cases
 
@@ -73,3 +74,4 @@ At imagi, students (12 to 18) build apps with AI, in class, with their teacher. 
 - 20:15 Delete endpoint set as future scope (D19).
 - 20:25 Playwright set as future scope (D21).
 - 22:11 T5 (two age bands) moved to future scope O9 (D25).
+- 09:35 Prompt Guard 2 put on standby (O10, D28).

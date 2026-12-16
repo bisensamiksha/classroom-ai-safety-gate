@@ -406,3 +406,11 @@ Ids: `D<n>` before any ticket; `<ticket>-D<n>` inside a ticket, so parallel tick
 - Why: Samiksha's words: "I think, it should use OpenAI by default always". The stub is a stand-in; the real classifier is the point of the model layer.
 - Cost: with a key, every prompt that passes the rules goes to OpenAI (scrubbed, D22). If OpenAI cannot be reached, those prompts are blocked (fail closed, D3).
 - Status: decided (Samiksha)
+
+## D28 - Prompt Guard 2 on standby
+
+- When: 09:35, take-home
+- Chose: no Prompt Guard 2 in this build. Jailbreaks are caught by the rule families (with text clean-up first), and every AI reply is checked again. Prompt Guard 2 is the next step if time permits.
+- Options: A) future scope (Claude's recommendation); B) build it now as a local Python service behind the classifier interface (about 2 hours, needs Hugging Face access and Meta's licence accepted).
+- Why: Samiksha's words: "keep by-stand for now, if time permits we can work on that, but lets just finish the first end-to-end working flow". OpenAI moderation has no jailbreak category, so this is the gap it would close.
+- Status: decided (Samiksha)

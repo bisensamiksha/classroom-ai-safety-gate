@@ -66,6 +66,7 @@ Times: session times come from the recording; take-home times from 20:37 on come
 | 09:07 | me | Text prompts only: no picture upload in the prototype | D26 |
 | 09:22 | agent:senior-implementer | Fixed all 11 review findings in six groups, tests first | 180 tests pass (was 164); eval scores unchanged; Docker start checked |
 | 09:34 | me | OpenAI moderation by default when a key is set; plain words in the teacher's gate check; Prompt Guard 2 asked about | D27; the gate check now says what was found and by which step |
+| 09:35 | me | Prompt Guard 2 on standby: finish the end-to-end flow first | D28 |
 
 ## Checkpoints
 
