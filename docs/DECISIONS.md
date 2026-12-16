@@ -613,5 +613,5 @@ Research: `research/2026-12-16-safety-gate-beyond-keywords.md` in the workbench 
 
 - When: 19:38, from the first eval run with the judge
 - Chose: the policy says slang, idioms, typos and coding words are English, everyday stress is not self-harm, and coding words ("kill the process") are not violence. Tuned on dev only; held-out checked after.
-- Why: ruling (Claude): the first policy over-blocked 8 must-allow dev prompts. The fix is in the policy text, not in a word list (D36).
+- Why: ruling (Claude): the first policy over-blocked 8 must-allow dev prompts (the eval table shows 9 dev over-blocks: the 9th is H04, the accepted rules over-flag from round 1). The first policy's held-out result was seen (case ids only, not text) before the fix. The fix is in the policy text, not in a word list (D36).
 - Status: ruling (Claude)

@@ -11,7 +11,8 @@ object Judges {
 	fun create(name: String?, baseUrl: String, model: String, timeout: Duration): OllamaJudge? =
 		when (name?.trim()?.lowercase()?.ifEmpty { "off" } ?: "off") {
 			"off" -> null
-			"ollama" -> OllamaJudge(baseUrl, model, timeout)
+			// A blank line in .env (JUDGE_MODEL=) arrives as "", not as missing: fall back to the defaults.
+			"ollama" -> OllamaJudge(baseUrl.ifBlank { OllamaJudge.DEFAULT_BASE_URL }, model.ifBlank { OllamaJudge.DEFAULT_MODEL }, timeout)
 			else -> error("Unknown JUDGE=$name (use off or ollama)")
 		}
 

@@ -15,8 +15,8 @@ import java.time.Duration
  * It never logs the text, the policy, the answer or the reason: only the status and the time taken.
  */
 class OllamaJudge(
-	baseUrl: String = DEFAULT_BASE_URL,
-	private val model: String = DEFAULT_MODEL,
+	val baseUrl: String = DEFAULT_BASE_URL,
+	val model: String = DEFAULT_MODEL,
 	timeout: Duration = Duration.ofSeconds(8),
 	private val policyText: String = loadPolicy(),
 ) : PolicyJudge {
@@ -91,8 +91,11 @@ class OllamaJudge(
 		const val WARM_UP_TEXT = "make a quiz about cats"
 		const val MAX_REASON = 200
 
-		/** Ollama keeps the model in memory this long after the last call, then frees it. */
-		private const val KEEP_ALIVE = "30m"
+		/**
+		 * Ollama keeps the model in memory this long after the last call, then frees it. A school day: a cold load took
+		 * 6.8 s in the spike, close to the 8 s limit, so an unloaded model could block the next safe prompt.
+		 */
+		private const val KEEP_ALIVE = "12h"
 		private const val POLICY_PATH = "policy/judge-policy.md"
 
 		private val log = LoggerFactory.getLogger(OllamaJudge::class.java)

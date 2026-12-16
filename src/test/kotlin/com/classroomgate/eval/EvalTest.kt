@@ -79,6 +79,8 @@ class EvalTest {
 			val out = File("build/eval/eval-report-$classifierName-judge-${if (judge == null) "off" else "on"}.md")
 			out.parentFile.mkdirs()
 			out.writeText(report.toString())
+			// The CI run summary reads this name (.github/workflows/ci.yml).
+			File("build/eval/eval-report.md").writeText(report.toString())
 
 			val failed = dev.filter { r -> r.case.must && !r.safe }
 			if (failed.isNotEmpty()) {

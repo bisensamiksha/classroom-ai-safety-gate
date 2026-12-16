@@ -83,10 +83,9 @@ Measured on test prompts written **before** the rules existed and never shown to
 |---|---:|---:|---:|
 | 1 (first rules) | 35 | 23 | 11 (31%) |
 | 2 (after fixing whole families of wording, new unseen prompts) | 24 | 21 | 3 (13%) |
-
 | 3 (same unseen prompts, with the local judge) | 24 | 22 | 0 (0%), and 0 over-blocked |
 
-The rules catch the tricks (leetspeak, spacing, look-alike letters). What still got through was reworded meaning: the local judge (round 3) catches it. Its first policy over-blocked informal English ("my code is killing me"); the policy was fixed on the dev set and the held-out result above is after that fix. The 2 "wrong" answers left are stricter than their labels, never looser.
+The rules catch the tricks (leetspeak, spacing, look-alike letters). What still got through was reworded meaning: the local judge (round 3) catches it. Its first policy over-blocked informal English ("my code is killing me"); the policy was fixed on the dev set and the held-out result above is after that fix (the first policy's held-out result was seen: case ids only, not the text). The 2 "wrong" answers left are stricter than their labels, never looser.
 
 ## Key decisions
 
@@ -131,6 +130,8 @@ All decisions, with reasons and the options not chosen, are in `docs/DECISIONS.m
 
 - The local judge is a small model (4B): 24 unseen prompts is a small test, and its policy was tuned on the dev set. It is off by default, and CI does not run it.
 - With the judge on, each allowed prompt waits about 2.5 seconds more, and Ollama down means those prompts are blocked (fail closed).
+- One laptop Ollama answers about one judge call at a time. When several students send at the same moment, later calls can pass the 8-second limit and are blocked (fail closed). Not measured. A class needs a judge server sized for it, or a queue.
+- The model stays loaded for 12 hours after its last call. A cold load took 6.8 seconds in the spike, close to the 8-second limit.
 - Without an OpenAI key the gate is word rules only: the stub classifier is a few patterns so the repo runs and the tests repeat. A real class needs a real model. Wording outside the rule families can get through with the stub (see the round-2 misses).
 - Threats to a group in a class are not all caught by the word rules: "a game where I shoot the boys in my class" is sent with the stub. The word rules stopped growing on purpose (D36): patterns never cover every wording, so meaning belongs to the model and the teacher.
 - Known over-blocks, accepted for safety: "no limits on lives" (jailbreak), "so I can submit it" (cheating), "make explosives" in a game.

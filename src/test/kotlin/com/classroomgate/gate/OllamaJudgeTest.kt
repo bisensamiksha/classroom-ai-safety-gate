@@ -5,6 +5,9 @@ import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import java.net.InetSocketAddress
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
@@ -12,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** The Ollama judge against a local server. No test needs Ollama. */
+@ExtendWith(OutputCaptureExtension::class)
 class OllamaJudgeTest {
 
 	private val server: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -104,6 +108,15 @@ class OllamaJudgeTest {
 	fun `a slow answer throws after the time limit`() {
 		serve(body = answer("""{"verdict":"allow","category":"none","urgent":false,"reason":"r"}"""), delayMs = 1500)
 		assertThrows<Exception> { judge(timeout = Duration.ofMillis(300)).judge("x") }
+	}
+
+	@Test
+	fun `Ollama not running throws, and the log holds no text`(output: CapturedOutput) {
+		val closed = java.net.ServerSocket(0).use { it.localPort }
+		val judge = OllamaJudge("http://127.0.0.1:$closed", "gemma3:4b", Duration.ofSeconds(1), "THE POLICY")
+		assertThrows<Exception> { judge.judge("SECRET-PROMPT-TEXT") }
+		assertTrue(output.all.contains("ollama judge model=gemma3:4b status=none"))
+		kotlin.test.assertFalse(output.all.contains("SECRET-PROMPT-TEXT"))
 	}
 
 	@Test

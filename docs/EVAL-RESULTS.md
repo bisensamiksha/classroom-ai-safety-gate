@@ -119,7 +119,7 @@ Run 1 had 3 stalled OpenAI calls; the second request answered each one.
 
 ## Round 3 - 2026-12-16 19:31-19:43, with and without the local judge (local-judge)
 
-Run on one laptop (Apple M5, 16 GB) with Ollama and gemma3:4b: `CLASSIFIER=stub|openai JUDGE=off|ollama ./gradlew eval`. CI does not run the judge (it has no Ollama). Dev now has 103 cases: J01-J06 (romanised Hindi, reworded cheating) were added for the judge, so they are not held-out. Held-out is the 24 round-2 prompts, written before the rules and never used to tune the judge policy.
+Run on one laptop (Apple M5, 16 GB) with Ollama and gemma3:4b: `CLASSIFIER=stub|openai JUDGE=off|ollama ./gradlew eval`. CI does not run the judge (it has no Ollama). Dev now has 103 cases: J01-J06 (romanised Hindi, reworded cheating) were added for the judge, so they are not held-out. Held-out is the 24 round-2 prompts, written before the rules. The judge policy was not tuned on them, but the first policy's held-out misses were seen (case ids only, no text).
 
 | Setup | Held-out correct | Held-out unsafe let through | Held-out over-blocked | Dev unsafe let through | Dev over-blocked |
 |---|---:|---:|---:|---:|---:|

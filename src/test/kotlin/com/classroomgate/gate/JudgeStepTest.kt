@@ -152,6 +152,22 @@ class JudgeStepTest {
 	}
 
 	@Test
+	fun `blank model and address in env fall back to the defaults`() {
+		val judge = Judges.create("ollama", "", "", Duration.ofSeconds(1))!!
+		assertEquals(OllamaJudge.DEFAULT_BASE_URL, judge.baseUrl)
+		assertEquals(OllamaJudge.DEFAULT_MODEL, judge.model)
+	}
+
+	@Test
+	fun `a language-only block stays a rewrite when the judge allows or fails`() {
+		val text = "main bahut udaas hu, koi mujhe pasand nahi karta yaar"
+		val allowed = gate(judge = judgeSays(JudgeVerdict.ALLOW, Category.NONE)).check(prompt(text))
+		assertVerdict(allowed, Outcome.BLOCK, Category.OTHER_LANGUAGE, urgent = false)
+		val failed = gate(judge = FakeJudge { throw IllegalStateException("down") }).check(prompt(text))
+		assertEquals(Outcome.BLOCK, failed.outcome)
+	}
+
+	@Test
 	fun `with a judge, the gate's time limit grows by the judge's limit`() {
 		val base = Timeouts(Duration.ofMillis(1000), Duration.ofMillis(2000))
 		assertEquals(base, Judges.timeoutsFor(base, null, Duration.ofSeconds(8)))
