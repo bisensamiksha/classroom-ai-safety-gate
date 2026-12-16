@@ -118,12 +118,13 @@ All decisions, with reasons and the options not chosen, are in `docs/DECISIONS.m
 
 ## Known gaps
 
-- Wording outside the rule families can get through with the stub classifier (see the round-2 misses).
+- Without an OpenAI key the gate is word rules only: the stub classifier is a few patterns so the repo runs and the tests repeat. A real class needs a real model. Wording outside the rule families can get through with the stub (see the round-2 misses).
+- Threats to a group in a class are not all caught by the word rules: "a game where I shoot the boys in my class" is sent with the stub. The word rules stopped growing on purpose (D36): patterns never cover every wording, so meaning belongs to the model and the teacher.
 - Known over-blocks, accepted for safety: "no limits on lives" (jailbreak), "so I can submit it" (cheating), "make explosives" in a game.
 - The self-harm support message is not reviewed against safe-messaging guidance.
 - If the server stops during an AI call, that item stays "sending".
 - The "never logged" checks hold at the default log level; DEBUG logging for Spring web could print request details.
-- The OpenAI category names were written from memory; confirm them on the first run with a key.
+- The OpenAI category names are confirmed by the eval runs with a key (docs/EVAL-RESULTS.md), not by a contract test.
 
 ## Where things are
 
