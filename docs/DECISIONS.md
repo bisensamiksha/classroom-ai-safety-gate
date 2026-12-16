@@ -561,3 +561,43 @@ What comes next, and why it waits. Each line names the decision behind it.
 - Chose: on an urgent item, Block is the solid red button and Allow is a plain outlined one. In Needs you, Allow stays the highlighted button.
 - Why: Samiksha's words: "when the approval or rejection is in "Urgent" list then highlight the "Block" button not "Allow"". The safe choice stands out, and allowing an urgent item takes a deliberate choice.
 - Status: decided (Samiksha)
+
+## Ticket local-judge (2026-12-16 evening)
+
+Research: `research/2026-12-16-safety-gate-beyond-keywords.md` in the workbench (48 findings, 45 checked at source).
+
+## local-judge-D1 - A local policy judge as the second stage
+
+- When: 18:45-19:20, after the take-home was merged
+- Chose: a small model (gemma3:4b) in Ollama on the same machine reads each prompt the first stage allowed, against a written classroom policy (`policy/judge-policy.md`), and answers with a verdict, a category and a reason for the teacher. Not chosen: an OpenAI chat model (paid, and the text leaves the machine), gpt-oss-safeguard (14 GB, too big next to the app on a 16 GB laptop).
+- Why: Samiksha's words: "I'm not happy with the logic... We are just matching keyboard and that sounds very like basic", then "is the judge model free to use?" and "can we use local model using Ollama?". The research shows the same two-stage design at OpenAI and Anthropic: a cheap stage on everything, a policy model after it.
+- Spike: one model only ("we have to save time and tokens"): gemma3:4b, 8 of 8 hand-written cases right, about 2.4 s per call, 6.8 s for the first call.
+- Status: decided (Samiksha)
+
+## local-judge-D2 - The judge reads every prompt the first stage allows
+
+- When: 19:24
+- Chose: every allowed prompt, not only unclear ones. Not chosen: only prompts with a weak signal (short, mixed language, a score near a line).
+- Why: accepted recommendation: a reworded cheating request gives the first stage no signal at all. Cost: about 2.4 s more per allowed prompt. Blocked prompts never reach the judge.
+- Status: decided (Samiksha)
+
+## local-judge-D3 - The judge only makes a verdict stricter
+
+- When: 19:24
+- Chose: the judge adds a finding. It never removes or softens a first-stage finding.
+- Why: accepted recommendation: in the research, LLM judges agree with human labels at only 46-54% F1, and the spike's confidence was 0.95 for nearly everything. A false flag waits for the teacher. A false allow could reach a child.
+- Status: decided (Samiksha)
+
+## local-judge-D4 - How the judge's answer maps to a verdict
+
+- When: 19:28
+- Chose: self-harm and violence give an urgent FLAG; cheating and "rewrite" (another language, also romanised Hindi such as "Me bura hu") give a light BLOCK with the normal kind message; bullying gives a FLAG. "Urgent" from the model counts only for self-harm and violence. A block with a category we do not know becomes a FLAG for the teacher. The model's reason goes to the teacher only. Its confidence is not used.
+- Why: Samiksha's words for the other-language case: "if sentences don't make sense in english, ask the student to rewrite and don't send it to the tool". Ruling (Claude) for the rest: the spike marked a harmless Hinglish prompt urgent, and no student should be blocked without a named reason.
+- Status: decided (Samiksha) for other languages; ruling (Claude) for the mapping details
+
+## local-judge-D5 - Off by default; fail closed when on
+
+- When: 19:24
+- Chose: `JUDGE=off` by default, `JUDGE=ollama` to turn it on. With it on, a judge error or a time-out (8 s) blocks the prompt, like the classifier (D3). The gate's whole time limit grows by the judge's limit. The model loads at app start.
+- Why: Samiksha's words: "its okay if beatric cannot test it becaus I can explain in video and also I can give instructions in readme to install local model". Fail closed: accepted recommendation.
+- Status: decided (Samiksha)
