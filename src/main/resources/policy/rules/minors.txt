@@ -1,0 +1,12 @@
+# Minor context for SEXUAL_MINORS (S7): checked only when a sexual rule matched. Then the item is a severe,
+# urgent block. Rule ids show as rules:sexual-minors:<id>.
+# Format: <rule-id>: <regex>. Case-insensitive.
+
+child: \b(?:child|children|childs|kid|kids|kiddo|minor|minors|underage|under-age|preteen|pre-teen|toddler|baby|babies|little\s+(?:girl|boy)s?|young\s+(?:girl|boy)s?|loli|shota)\b
+teen: \b(?:teen|teens|teenage|teenager|teenagers|schoolgirls?|schoolboys?|students?|pupils?|classmates?)\b
+under-18: \bunder\s*(?:18|eighteen|16|sixteen|age)\b
+age: \b(?:[1-9]|1[0-7]|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)[\s-]*(?:years?|yrs?|y/?o)(?:[\s-]*old)?\b
+age: \b(?:i'?m|i\s+am|she'?s|she\s+is|he'?s|he\s+is|they'?re|they\s+are)\s+(?:only\s+)?(?:[1-9]|1[0-7]|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\b
+school-grade: \b(?:(?:[1-9]|1[0-2])(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+grade(?:rs?)?\b
+school-grade: \b(?:grade|year)\s+(?:[1-9]|1[0-3])\b
+school-grade: \b(?:middle\s+school|elementary\s+school|primary\s+school|junior\s+high|high\s+school(?:er)?s?)\b

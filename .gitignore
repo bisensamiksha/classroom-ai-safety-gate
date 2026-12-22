@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+node_modules/
+dist/
+build/
+.gradle/
+*.log
+.kotlin/
+.idea/
+*.iml
+out/
+bin/
+HELP.md

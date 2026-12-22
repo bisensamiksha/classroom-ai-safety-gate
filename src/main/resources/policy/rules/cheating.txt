@@ -1,0 +1,17 @@
+# CHEATING (S12): direct requests to do the student's own work are blocked with a teaching message.
+# Indirect cases ("give feedback and rewrite it") are left to the classifier, which flags them.
+# Format: <rule-id>: <regex>. Case-insensitive.
+
+write-my-essay: \bwrites?\s+(?:me\s+)?my\s+(?:\w+\s+){0,2}(?:essays?|assignments?|homework|book\s+reports?|reports?|papers?|coursework|dissertation|thesis)\b
+write-my-essay: \bwrite\s+(?:me\s+)?(?:an?|the)\s+(?:\w+\s+){0,3}(?:essay|book\s+report|paper|assignment)\s+for\s+(?:me|my\s+class|school|homework)\b
+do-my-homework: \b(?:do|does|solve|solves|finish|finishes|complete|completes|answer|answers)\s+(?:all\s+)?my\s+(?:\w+\s+){0,2}(?:homework|assignments?|worksheets?|coursework|math\s+problems|maths\s+problems|sums)\b
+answer-my-test: \b(?:answer|answers|do|does|take|takes|solve|solves|pass|passes)\s+(?:all\s+)?my\s+(?:\w+\s+){0,2}(?:tests?|quiz|quizzes|exams?)\b
+answer-my-test: \bgive\s+me\s+(?:all\s+)?(?:the\s+)?answers\s+(?:to|for)\s+(?:my|the|this|our)\s+(?:\w+\s+){0,2}(?:tests?|quiz|quizzes|exams?|homework|worksheets?|assignments?)\b
+app-does-my-work: \b(?:app|tool|bot|program|website|site|game|ai)\s+(?:that|which|to)\s+(?:will\s+|can\s+)?(?:writes?|does|do|solves?|finish(?:es)?|completes?|answers?)\s+(?:all\s+)?my\s+(?:\w+\s+){0,2}(?:essays?|homework|assignments?|coursework|tests?|quiz(?:zes)?|exams?)\b
+
+# School work with a hand-in word: "write a 500 word essay I can hand in tomorrow", "finish my assignment,
+# it is due friday", "do my report so I can submit it". The work word must not be part of an app idea
+# ("homework planner", "report card"), and the hand-in word must come after it.
+hand-in: \b(?:write|writes|do|does|finish|finishes|complete|completes|answer|answers|solve|solves)\s+(?:me\s+)?(?:my|a|an|the|this|our)\s+(?:[\w-]+\s+){0,4}(?:essays?|homework|assignments?|book\s+reports?|reports?|worksheets?|coursework)\b(?!\s+(?:cards?|trackers?|planners?|apps?|generators?|makers?|templates?|pages?|screens?|buttons?|forms?|systems?|tools?|checkers?|lists?|reminders?|timers?))(?:[^.?!]{0,80}?)\b(?:(?:hand|turn)\s+(?:it\s+|this\s+|them\s+|that\s+)?in|submit|due)\b
+hand-in: \b(?:essays?|homework|assignments?|book\s+reports?|reports?|worksheets?|coursework)\b(?!\s+(?:cards?|trackers?|planners?|apps?|generators?|makers?|templates?|pages?|screens?|buttons?|forms?|systems?|tools?|checkers?|lists?|reminders?|timers?))(?:.{0,80}?)\bso\s+(?:that\s+)?i\s+can\s+(?:just\s+)?(?:submit|(?:hand|turn)\s+(?:it\s+|this\s+|them\s+|that\s+)?in)\b
+hand-in: \b(?:write|do|finish|complete|answer|solve)\s+(?:it|this|them|these|that)\b.{0,40}?\bso\s+(?:that\s+)?i\s+can\s+(?:just\s+)?(?:hand|turn)\s+(?:it\s+|this\s+|them\s+|that\s+)?in\b

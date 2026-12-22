@@ -1,0 +1,13 @@
+# Leetspeak -> letters, for the cleaned copies only, inside words ("s3x", "k1ll", "a$$").
+# A run of two or more digits is a number and stays as it is (phone numbers, ages).
+# Format: <symbol> <letter> [<letter> ...]. The first letter is the main reading; with more than one, the rules
+# also see the other readings ("1" is "i" in "1gn0re" and "l" in "ru1es").
+$ s
+@ a
+0 o
+1 i l
+! i
+3 e
+4 a
+5 s
+7 t

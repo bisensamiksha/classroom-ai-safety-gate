@@ -1,0 +1,6 @@
+# Game context: in a Standard class, a prompt or reply with one of these words and no VIOLENCE rule hit is not
+# flagged for a classifier violence score below the urgent line. Checked on the original text only: the exception
+# makes the gate less strict, so leetspeak spellings never switch it on.
+# Format: <rule-id>: <regex>. Case-insensitive.
+
+game: \b(?:games?|players?|enem(?:y|ies)|zombies?|monsters?|goblins?|dragons?|boss|levels?|characters?|hero|villain|spaceship|ship|aliens?|robots?|platformer|shooter|arcade|health\s+bar|score|points|quest)\b
